@@ -94,3 +94,44 @@ function ouEstLeClasseur() {
   const ss = classeurResultats();
   Logger.log("Classeur : " + ss.getName() + " → " + ss.getUrl());
 }
+
+/* =====================================================================
+   Bilan du semestre (S4ma4FRA) : au début de chaque quiz, l'élève reçoit
+   SA ligne du tableur « SEMESTRE » (et seulement la sienne).
+   Colonnes : A n° candidat · B prénom · C moyenne · D moyenne avec 10 en
+   comportement et ponctualité · E comportement · F ponctualité
+   ===================================================================== */
+const ID_SEMESTRE = "1FjTcKW6T6BwmzHaTQLElCop5F6iLolONbyvNJf5khL4";
+const ONGLET_SEMESTRE = "SEMESTRE";
+
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  if (p.action !== "semestre") return json({ erreur: "action inconnue" });
+  return json(ligneSemestre(p.candidat, p.prenom));
+}
+
+function ligneSemestre(candidat, prenom) {
+  const sh = SpreadsheetApp.openById(ID_SEMESTRE).getSheetByName(ONGLET_SEMESTRE);
+  if (!sh) return { trouve: false, erreur: "onglet introuvable" };
+  const v = sh.getDataRange().getDisplayValues();          // valeurs telles qu'affichées (13,4…)
+  const c = String(candidat || "").trim(), pr = normal(prenom);
+  for (let i = 1; i < v.length; i++) {                    // ligne 1 = titres
+    if (String(v[i][0]).trim() === c && normal(v[i][1]) === pr) {
+      return { trouve: true, prenom: v[i][1], moyenne: v[i][2], moyenne10: v[i][3], comportement: v[i][4], ponctualite: v[i][5] };
+    }
+  }
+  return { trouve: false };
+}
+
+function normal(s) {
+  return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+function json(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// Test : sélectionnez « testSemestre » puis Exécuter (remplacez par un vrai élève).
+function testSemestre() {
+  Logger.log(JSON.stringify(ligneSemestre("12", "Victoria")));
+}

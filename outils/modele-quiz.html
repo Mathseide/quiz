@@ -57,6 +57,9 @@
   body.nb .sous, body.nb .num, body.nb .pts { color:#222; }
   #alerteSortie { position:fixed; inset:0; background:rgba(0,0,0,.6); display:flex; align-items:center; justify-content:center; z-index:50; padding:16px; }
   .alerte-carte { background:#fff; border:4px solid #111; border-radius:14px; padding:22px; max-width:440px; text-align:center; font-size:1.2rem; color:#111; }
+  .tab-sem { border-collapse:collapse; width:100%; margin:12px 0; font-size:1.05rem; }
+  .tab-sem td { border:1.5px solid #000; padding:10px 12px; }
+  .tab-sem td:last-child { text-align:center; width:90px; font-size:1.2rem; }
 </style>
 </head>
 <body>
@@ -93,6 +96,7 @@ const CONFIG = {
   afficherNoteEleve: false,      // true = l'élève voit sa note après l'envoi
   afficherCorrigeEleve: false,   // true = l'élève voit aussi ses erreurs et le corrigé
   melangerQuestions: false,
+  infoSemestre: false,      // S4ma4FRA : true → bilan du semestre (tableur SEMESTRE) affiché avant le départ
 
   /* Types : "qcm" (choix + reponse = indice, 0 = première), "vf" (reponse true/false),
      "nombre" (reponse, tolerance facultative), "texte" (reponses = [...]).
@@ -259,11 +263,32 @@ function ecranAccueil(){
     } else {
       etat = { debutTs: maintenant(), reponses, termine:false };
     }
-    sauver();
-    lancerChrono();
-    surveiller();
-    idx = 0; ecranQuestion();
+    const reprise = etat === ancien;
+    const partir = () => { sauver(); lancerChrono(); surveiller(); idx = 0; ecranQuestion(); };
+    if (CONFIG.infoSemestre && CONFIG.urlAppsScript && !reprise) return ecranSemestre(partir);
+    partir();
   };
+}
+
+/* ---------- bilan du semestre (CONFIG.infoSemestre, S4ma4FRA) ----------
+   Lu dans le tableur SEMESTRE par l'Apps Script (doGet) avant le départ du chrono. */
+function ecranSemestre(partir){
+  ecran.innerHTML = `<h2>Ton bilan du semestre</h2><div id="sem" class="msg info">Chargement de tes informations…</div>
+    <p>Le quiz démarre quand tu touches le bouton ci-dessous.</p><button class="btn" id="go2">Commencer le quiz</button>`;
+  $("#go2").onclick = partir;
+  const v = x => x === undefined || x === null || String(x).trim() === "" ? "—" : esc(x);
+  const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 8000);
+  fetch(`${CONFIG.urlAppsScript}?action=semestre&candidat=${encodeURIComponent(eleve.candidat)}&prenom=${encodeURIComponent(eleve.prenom)}`, { signal:ctrl.signal })
+    .then(r => r.json()).then(d => {
+      clearTimeout(t); const z = $("#sem"); if (!z) return;
+      if (!d.trouve) { z.innerHTML = "Je n'ai pas trouvé tes informations (vérifie ton numéro de candidat et ton prénom). Tu peux quand même faire le quiz."; return; }
+      z.className = "semestre";
+      z.innerHTML = `<table class="tab-sem">
+        <tr><td>Comportement</td><td><b>${v(d.comportement)}</b></td></tr>
+        <tr><td>Ponctualité</td><td><b>${v(d.ponctualite)}</b></td></tr>
+        <tr><td>Ta moyenne actuelle</td><td><b>${v(d.moyenne)}</b></td></tr>
+        <tr><td>Ta moyenne avec 10 en comportement et ponctualité</td><td><b>${v(d.moyenne10)}</b></td></tr></table>`;
+    }).catch(() => { const z = $("#sem"); if (z) z.innerHTML = "Tes informations ne sont pas disponibles pour le moment. Tu peux quand même faire le quiz."; });
 }
 
 /* ---------- sorties du quiz (autre app, autre onglet, verrouillage) ---------- */

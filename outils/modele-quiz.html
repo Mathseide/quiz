@@ -55,6 +55,7 @@
   body.nb .corr.faux { border-left-style:double; border-left-width:8px; }
   body.nb .msg.info, body.nb .msg.err, body.nb .msg.warn, body.nb .brouillon { background:#fff; border:2px solid #111; }
   body.nb .sous, body.nb .num, body.nb .pts { color:#222; }
+  body.nb svg, body.nb img, body.nb .figure { filter:grayscale(1); }
   #alerteSortie { position:fixed; inset:0; background:rgba(0,0,0,.6); display:flex; align-items:center; justify-content:center; z-index:50; padding:16px; }
   .alerte-carte { background:#fff; border:4px solid #111; border-radius:14px; padding:22px; max-width:440px; text-align:center; font-size:1.2rem; color:#111; }
   .tab-sem { border-collapse:collapse; width:100%; margin:12px 0; font-size:1.05rem; }
@@ -96,6 +97,7 @@ const CONFIG = {
   afficherNoteEleve: false,      // true = l'élève voit sa note après l'envoi
   afficherCorrigeEleve: false,   // true = l'élève voit aussi ses erreurs et le corrigé
   melangerQuestions: false,
+  noirEtBlanc: false,       // true = noir et blanc pour tous ; S5ma6FRA : [["18", "Léa"]] (sur une seule ligne)
   infoSemestre: false,      // S4ma4FRA : true → bilan du semestre (tableur SEMESTRE) affiché avant le départ
 
   /* Types : "qcm" (choix + reponse = indice, 0 = première), "vf" (reponse true/false),
@@ -252,6 +254,7 @@ function ecranAccueil(){
     }
     if (!infoCreneau().ouvert) return;
     clearInterval(minuteur);
+    document.body.classList.toggle("nb", nbPourEleve());
     const ancien = lireEtat();
     if (ancien && ancien.termine) {
       ecran.innerHTML = `<h2>Déjà remis</h2><div class="msg info">Le candidat ${esc(eleve.candidat)} a déjà remis ce quiz sur cet iPad.</div>`;
@@ -660,7 +663,15 @@ function ecranFin(res, message){
   maths(ecran);
 }
 
-if (CONFIG.noirEtBlanc) document.body.classList.add("nb");
+/* noir et blanc : CONFIG.noirEtBlanc = true (pour tous) ou [["n° candidat", "prénom"], …] (seulement ces élèves,
+   appliqué après la connexion ; la liste est remplacée par true au déblocage). */
+function sansAccent(s){ return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
+function nbPourEleve(){
+  const n = CONFIG.noirEtBlanc;
+  if (Array.isArray(n)) return n.some(([c, p]) => String(eleve.candidat).trim() === String(c) && sansAccent(eleve.prenom) === sansAccent(p));
+  return !!n;
+}
+if (CONFIG.noirEtBlanc === true || (CONFIG.noirEtBlanc && CONFIG.entrainement)) document.body.classList.add("nb");
 init();
 </script>
 </body>

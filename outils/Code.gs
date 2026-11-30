@@ -98,8 +98,10 @@ function ouEstLeClasseur() {
 /* =====================================================================
    Bilan du semestre (S4ma4FRA) : au début de chaque quiz, l'élève reçoit
    SA ligne du tableur « SEMESTRE » (et seulement la sienne).
-   Colonnes : A n° candidat · B prénom · C moyenne · D moyenne avec 10 en
-   comportement et ponctualité · E comportement · F ponctualité
+   Colonne A : n° candidat · colonne B : prénom · ligne 1 : titres.
+   TOUTES les colonnes suivantes (C, D, E…) qui ont un titre sont affichées
+   à l'élève, dans l'ordre du tableur, avec leur titre : pour ajouter,
+   retirer ou renommer une information, il suffit de modifier le tableur.
    ===================================================================== */
 const ID_SEMESTRE = "1FjTcKW6T6BwmzHaTQLElCop5F6iLolONbyvNJf5khL4";
 const ONGLET_SEMESTRE = "SEMESTRE";
@@ -114,17 +116,19 @@ function ligneSemestre(candidat, prenom) {
   const sh = SpreadsheetApp.openById(ID_SEMESTRE).getSheetByName(ONGLET_SEMESTRE);
   if (!sh) return { trouve: false, erreur: "onglet introuvable" };
   const v = sh.getDataRange().getDisplayValues();          // valeurs telles qu'affichées (13,4…)
-  const c = String(candidat || "").trim(), pr = normal(prenom);
-  for (let i = 1; i < v.length; i++) {                    // ligne 1 = titres
+  const titres = v[0], c = String(candidat || "").trim(), pr = normal(prenom);
+  for (let i = 1; i < v.length; i++) {
     if (String(v[i][0]).trim() === c && normal(v[i][1]) === pr) {
-      return { trouve: true, prenom: v[i][1], moyenne: v[i][2], moyenne10: v[i][3], comportement: v[i][4], ponctualite: v[i][5] };
+      const lignes = [];
+      for (let j = 2; j < titres.length; j++) if (String(titres[j]).trim()) lignes.push([String(titres[j]).trim(), v[i][j]]);
+      return { trouve: true, prenom: v[i][1], lignes: lignes };
     }
   }
   return { trouve: false };
 }
 
 function normal(s) {
-  return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 }
 
 function json(o) {

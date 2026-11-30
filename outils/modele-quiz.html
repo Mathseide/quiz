@@ -271,7 +271,8 @@ function ecranAccueil(){
 }
 
 /* ---------- bilan du semestre (CONFIG.infoSemestre, S4ma4FRA) ----------
-   Lu dans le tableur SEMESTRE par l'Apps Script (doGet) avant le départ du chrono. */
+   Lu dans le tableur SEMESTRE par l'Apps Script (doGet) avant le départ du chrono :
+   toutes les colonnes à partir de C, avec leur titre, dans l'ordre du tableur. */
 function ecranSemestre(partir){
   ecran.innerHTML = `<h2>Ton bilan du semestre</h2><div id="sem" class="msg info">Chargement de tes informations…</div>
     <p>Le quiz démarre quand tu touches le bouton ci-dessous.</p><button class="btn" id="go2">Commencer le quiz</button>`;
@@ -283,11 +284,7 @@ function ecranSemestre(partir){
       clearTimeout(t); const z = $("#sem"); if (!z) return;
       if (!d.trouve) { z.innerHTML = "Je n'ai pas trouvé tes informations (vérifie ton numéro de candidat et ton prénom). Tu peux quand même faire le quiz."; return; }
       z.className = "semestre";
-      z.innerHTML = `<table class="tab-sem">
-        <tr><td>Comportement</td><td><b>${v(d.comportement)}</b></td></tr>
-        <tr><td>Ponctualité</td><td><b>${v(d.ponctualite)}</b></td></tr>
-        <tr><td>Ta moyenne actuelle</td><td><b>${v(d.moyenne)}</b></td></tr>
-        <tr><td>Ta moyenne avec 10 en comportement et ponctualité</td><td><b>${v(d.moyenne10)}</b></td></tr></table>`;
+      z.innerHTML = `<table class="tab-sem">${(d.lignes || []).map(([t, x]) => `<tr><td>${esc(t)}</td><td><b>${v(x)}</b></td></tr>`).join("")}</table>`;
     }).catch(() => { const z = $("#sem"); if (z) z.innerHTML = "Tes informations ne sont pas disponibles pour le moment. Tu peux quand même faire le quiz."; });
 }
 

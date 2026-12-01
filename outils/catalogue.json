@@ -56,12 +56,12 @@
     {
       "code": "S3FR1-Aide-261115",
       "titre": "Les angles – Activité de soutien",
-      "fichier": "angles-soutien.html"
+      "fichier": "angles-soutien.html?nb"
     },
     {
       "code": "S3FR1-Aide-261115",
       "titre": "Calcul mental – Tables, opérations et décimaux",
-      "fichier": "calcul-mental.html"
+      "fichier": "calcul-mental.html?nb"
     },
     {
       "code": "S4ma4FRA-Aide-261115",
@@ -136,7 +136,7 @@
     {
       "code": "S5ma6FRA-Aide-261122",
       "titre": "Calcul mental – Tables, opérations et décimaux",
-      "fichier": "calcul-mental.html",
+      "fichier": "calcul-mental.html?nb",
       "dossier": "rappels"
     },
     {
@@ -152,7 +152,7 @@
     {
       "code": "S5ma6FRA-Aide-261122",
       "titre": "Racines carrées – Entraînement par thèmes",
-      "fichier": "racines-carrees.html",
+      "fichier": "racines-carrees.html?nb",
       "dossier": "rappels"
     },
     {

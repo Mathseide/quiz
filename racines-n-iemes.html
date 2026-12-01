@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-choix-affichage="toujours">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Racines n-ièmes — S5</title>
+<script src="assets/affichage.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="maths(document.body)"></script>
@@ -78,6 +79,27 @@
   .consigne .katex { font-size:1.45em; }
   .correction .katex { font-size:1.3em; }
   .consigne { line-height:2.2; }
+  /* thème couleur (case « Noir et blanc » décochée — voir assets/affichage.js) */
+  html.couleur header, html.couleur header button { background:#1f4e79; }
+  html.couleur .btn { background:#1f4e79; border-color:#1f4e79; }
+  html.couleur .btn.sec { background:#fff; color:#1f4e79; }
+  html.couleur .carte { border-color:#1f4e79; }
+  html.couleur .theme { border-color:#9db4cc; border-left-color:#1f4e79; }
+  html.couleur .theme .t, html.couleur .annee { color:#1f4e79; }
+  html.couleur .annee { border-bottom-color:#1f4e79; }
+  html.couleur .progress { border-color:#1f4e79; }
+  html.couleur .progress div { background:#2e7d32; }
+  html.couleur .retour.ok { background:#e8f5e9; border-color:#2e7d32; color:#1b5e20; }
+  html.couleur .retour.ko { background:#fdecea; border-color:#c62828; color:#8e1c1c; }
+  html.couleur .retour.info { background:#fff8e1; border-color:#e0a800; }
+  html.couleur .correction { background:#f3f7fb; border-color:#1f4e79; }
+  html.couleur .rappel { background:#eaf2fa; border-color:#1f4e79; }
+  html.couleur .choix.sel { background:#1f4e79; border-color:#1f4e79; }
+  html.couleur .sym, html.couleur .fleche { border-color:#1f4e79; color:#1f4e79; }
+  html.couleur .figure polyline, html.couleur .quatre polyline { stroke:#c62828; }
+  html.couleur .figure circle[r="7"] { fill:#c62828; }
+  html.couleur .figure marker path { fill:#c62828; }
+  html.couleur .bilan .note { color:#1f4e79; }
 </style>
 </head>
 <body>

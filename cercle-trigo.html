@@ -328,7 +328,7 @@ function exAssoc(){
   const cle = choisir(Object.keys(ASSOC)), A = ASSOC[cle], f = choisir(["cos", "sin", "tan"]), bon = A.f[f];
   const opts = f === "tan" ? [[1, "tan"], [-1, "tan"], [1, "1/tan"], [-1, "1/tan"]] : [[1, "cos"], [-1, "cos"], [1, "sin"], [-1, "sin"]];
   const choix = melanger(opts), iBon = choix.findIndex(o => o[0] === bon[0] && o[1] === bon[1]);
-  const lib = ([sg, g]) => g === "1/tan" ? `${sg < 0 ? "-" : ""}\\dfrac{1}{\\tan x}` : texF([sg, g]);
+  const lib = ([sg, g]) => g === "1/tan" ? `${sg < 0 ? "-" : ""}\\cot x` : texF([sg, g]);
   const toutes = ["cos", "sin", "tan"].map(h => `\\(${h === f ? "\\boxed{" : ""}\\${h}(${A.tex}) = ${texF(A.f[h])}${h === f ? "}" : ""}\\)`).join("<br>");
   return { type:"assoc", choix:choix.map(lib), bon:iBon, p:0, q:1, fig:null,
     consigne:`Pour tout réel \\(x\\), simplifie : \\(\\${f}(${A.tex})\\)`,

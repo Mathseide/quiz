@@ -34,6 +34,10 @@
   input[type=text] { width:100%; font-size:1.3rem; padding:14px; border:2px solid #000; border-radius:10px; }
   input[type=text]:focus { outline:3px solid #000; outline-offset:1px; }
   .symboles { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .valeurs { display:grid; gap:10px; margin:6px 0; }
+  .ligneval { display:flex; align-items:center; gap:10px; font-size:1.25rem; }
+  .ligneval .lab { min-width:110px; }
+  .ligneval input { flex:1; font-size:1.25rem; padding:10px; border:2px solid #000; border-radius:10px; }
   .sym { min-width:56px; font-size:1.35rem; padding:10px 14px; border:2px solid #000; border-radius:10px; background:#fff; color:#000; cursor:pointer; }
   .btns { display:flex; flex-wrap:wrap; gap:10px; margin-top:18px; }
   .btn { font-size:1.1rem; padding:13px 22px; border:2px solid #000; border-radius:10px; background:#000; color:#fff; cursor:pointer; }
@@ -224,6 +228,80 @@ function explPlacer(p, q, t){
 const CONSIGNE_PL = "Touche le cercle pour placer le point M associé au réel ";
 const INDICE_PL = "Le réel positif : on tourne dans le sens direct (inverse des aiguilles d'une montre) ; négatif : sens indirect. ";
 
+
+/* ---------- valeurs remarquables de cos, sin, tan ---------- */
+const R2 = Math.SQRT2 / 2, R3 = Math.sqrt(3) / 2;
+const EXACTS = [[0, "0"], [1, "1"], [-1, "-1"], [0.5, "\\frac{1}{2}"], [-0.5, "-\\frac{1}{2}"], [R2, "\\frac{\\sqrt{2}}{2}"], [-R2, "-\\frac{\\sqrt{2}}{2}"],
+  [R3, "\\frac{\\sqrt{3}}{2}"], [-R3, "-\\frac{\\sqrt{3}}{2}"], [Math.sqrt(3), "\\sqrt{3}"], [-Math.sqrt(3), "-\\sqrt{3}"], [Math.sqrt(3) / 3, "\\frac{\\sqrt{3}}{3}"], [-Math.sqrt(3) / 3, "-\\frac{\\sqrt{3}}{3}"]];
+function texVal(v){ if (v === null) return "\\text{non défini}"; for (const [x, t] of EXACTS) if (Math.abs(x - v) < 1e-9) return t; return String(v); }
+function valeurs(p, q){ const t = Math.PI * p / q; let c = Math.cos(t), s = Math.sin(t);
+  if (Math.abs(c) < 1e-12) c = 0; if (Math.abs(s) < 1e-12) s = 0;
+  return { c, s, t: c === 0 ? null : s / c }; }
+/* lecture d'une valeur exacte : √3/2, -√2/2, 1/√3, 0,5… ; « non défini » */
+function lireVal(t){
+  t = String(t).trim(); if (!t) return { vide:true };
+  if (/^(non|nd\b|n\.d|pas|impossible|∄|ind)/i.test(t)) return { nd:true };
+  let x = t.replace(/−/g, "-").replace(/,/g, ".").replace(/\s/g, "").replace(/racine|sqrt|rac/gi, "√").replace(/×/g, "*");
+  if (!/^[-+0-9.√()/*]+$/.test(x)) return { err:true };
+  x = x.replace(/√(\d+(?:\.\d+)?)/g, "S($1)").replace(/√\(/g, "S(").replace(/(\d|\))S/g, "$1*S").replace(/\)(\d)/g, ")*$1");
+  if (/√/.test(x)) return { err:true };
+  try { const v = Function("S", `return (${x});`)(Math.sqrt); return isFinite(v) ? { v } : { err:true }; } catch(e) { return { err:true }; }
+}
+function verifierValeurs(ex){
+  const noms = ["cos", "sin", "tan"], att = [ex.val.c, ex.val.s, ex.val.t], err = [];
+  for (let i = 0; i < 3; i++) {
+    const r = lireVal($("#v" + i).value);
+    if (r.vide) return { ok:false, msg:"Complète les trois cases.", attente:true };
+    if (r.err) return { ok:false, msg:`Je ne comprends pas ta réponse pour ${noms[i]} : écris par exemple √3/2, -1/2 ou 0.` };
+    const bon = att[i] === null ? !!r.nd : (!r.nd && Math.abs(r.v - att[i]) < 1e-9);
+    if (!bon) err.push(noms[i] + " θ");
+  }
+  return err.length ? { ok:false, msg:"À revoir : " + err.join(", ") + "." } : { ok:true };
+}
+/* figure : cercle, point M, projections sur les axes et repères 1/2, √2/2, √3/2 */
+function figureVal(p, q, corr){
+  const t = Math.PI * p / q, v = valeurs(p, q);
+  let g = figure({ mode:"aucun", theta:t, arc:true }).replace("</svg>", "");
+  for (const [k, lab] of [[0.5, "1/2"], [R2, "√2/2"], [R3, "√3/2"]]) {
+    g += `<line x1="${(k * R).toFixed(1)}" y1="-5" x2="${(k * R).toFixed(1)}" y2="5" stroke="#000" stroke-width="1.6"/><line x1="${(-k * R).toFixed(1)}" y1="-5" x2="${(-k * R).toFixed(1)}" y2="5" stroke="#000" stroke-width="1.6"/>`;
+    g += `<line x1="-5" y1="${(k * R).toFixed(1)}" x2="5" y2="${(k * R).toFixed(1)}" stroke="#000" stroke-width="1.6"/><line x1="-5" y1="${(-k * R).toFixed(1)}" x2="5" y2="${(-k * R).toFixed(1)}" stroke="#000" stroke-width="1.6"/>`;
+  }
+  const mx = (v.c * R).toFixed(1), my = (-v.s * R).toFixed(1);
+  g += `<line x1="${mx}" y1="${my}" x2="${mx}" y2="0" stroke="#000" stroke-width="1.4" stroke-dasharray="3 3"/><line x1="${mx}" y1="${my}" x2="0" y2="${my}" stroke="#000" stroke-width="1.4" stroke-dasharray="3 3"/>`;
+  if (corr) {
+    g += `<rect x="${+mx - 4}" y="-4" width="8" height="8" fill="#000"/><rect x="-4" y="${+my - 4}" width="8" height="8" fill="#000"/>`;
+    if (v.c !== 0) g += `<text x="${mx}" y="${v.s >= 0 ? 24 : -12}" font-size="14" text-anchor="middle" font-style="italic">cos θ</text>`;
+    if (v.s !== 0) g += `<text x="${v.c >= 0 ? -10 : 10}" y="${+my + 5}" font-size="14" text-anchor="${v.c >= 0 ? "end" : "start"}" font-style="italic">sin θ</text>`;
+  }
+  return g + `</svg>`;
+}
+const zoneValeurs = () => `<div class="valeurs">${["\\cos\\theta", "\\sin\\theta", "\\tan\\theta"].map((n, i) =>
+  `<div class="ligneval"><span class="lab">\\(${n} =\\)</span><input type="text" id="v${i}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="?"></div>`).join("")}</div>
+  <div class="symboles"><button type="button" class="sym" data-c="√">√</button><button type="button" class="sym" data-c="−">−</button><button type="button" class="sym" data-c="/">/</button><button type="button" class="sym" data-c="nd">non défini</button></div>
+  <div class="aide">Valeurs exactes : par exemple √3/2, −1/2, √2/2, 0, −1, √3 ou √3/3. Si la tangente n'existe pas, touche « non défini ».</div>`;
+function exValeurs(p, q, avecFig){
+  [p, q] = red(p, q);
+  const v = valeurs(p, q), [mp, mq] = red(((p % (2 * q)) + 2 * q) % (2 * q), q), m = mp / mq;   // m dans [0 ; 2[ (unités de π)
+  let expl;
+  if (Math.abs(m * 2 - Math.round(m * 2)) < 1e-9) {
+    const pts = { 0:"I(1 ; 0)", 1:"J(0 ; 1)", 2:"le point (−1 ; 0)", 3:"le point (0 ; −1)" }[Math.round(m * 2)];
+    expl = `M est ${pts} : \\(\\cos\\theta = ${texVal(v.c)}\\) et \\(\\sin\\theta = ${texVal(v.s)}\\).`;
+  } else {
+    const quad = m < 0.5 ? 1 : m < 1 ? 2 : m < 1.5 ? 3 : 4, a = [m, 1 - m, m - 1, 2 - m][quad - 1], [ap, aq] = red(Math.round(a * 12), 12);
+    const va = valeurs(ap, aq), rel = ["", "\\cos\\theta = -\\cos\\alpha,\\ \\sin\\theta = \\sin\\alpha", "\\cos\\theta = -\\cos\\alpha,\\ \\sin\\theta = -\\sin\\alpha", "\\cos\\theta = \\cos\\alpha,\\ \\sin\\theta = -\\sin\\alpha"][quad - 1];
+    expl = (quad === 1 ? "" : `M est dans le ${quad}e quadrant ; angle associé du premier quadrant : \\(\\alpha = ${texPi(ap, aq)}\\) (\\(\\cos\\alpha = ${texVal(va.c)}\\), \\(\\sin\\alpha = ${texVal(va.s)}\\)), et \\(${rel}\\).<br>`)
+      + `\\(\\cos\\theta = ${texVal(v.c)}\\) et \\(\\sin\\theta = ${texVal(v.s)}\\).`;
+  }
+  expl += v.t === null ? `<br>\\(\\cos\\theta = 0\\) : \\(\\tan\\theta\\) <b>n'est pas défini</b>.` : `<br>\\(\\tan\\theta = \\dfrac{\\sin\\theta}{\\cos\\theta} = ${texVal(v.t)}\\).`;
+  return { type:"valeurs", p, q, val:v, fig:null, figVal:avecFig,
+    consigne:`Donne les valeurs exactes de \\(\\cos\\theta\\), \\(\\sin\\theta\\) et \\(\\tan\\theta\\) pour \\(\\theta = ${texPi(p, q)}\\).`,
+    reponseTex:`\\cos\\theta = ${texVal(v.c)},\\quad \\sin\\theta = ${texVal(v.s)},\\quad \\tan\\theta = ${texVal(v.t)}`,
+    indice:"Le point M associé à θ a pour coordonnées \\((\\cos\\theta\\,;\\sin\\theta)\\), et \\(\\tan\\theta = \\dfrac{\\sin\\theta}{\\cos\\theta}\\) (non défini si \\(\\cos\\theta = 0\\)). Premier quadrant : \\(\\cos\\frac{\\pi}{6} = \\frac{\\sqrt3}{2}\\), \\(\\cos\\frac{\\pi}{4} = \\frac{\\sqrt2}{2}\\), \\(\\cos\\frac{\\pi}{3} = \\frac12\\) (et les sinus dans l'ordre inverse).",
+    correction:expl + (avecFig ? "" : `<div class="figure">${figureVal(p, q, true)}</div>`) };
+}
+const REMARQ = (() => { const L = []; for (let k = -11; k <= 24; k++) { const [p, q] = red(k, 12); if ([1, 2, 3, 4, 6].includes(q) || p === 0) L.push([p, q]); } return L; })();
+function tirerRemarq(){ for (;;) { const [p, q] = choisir(REMARQ), m = p / q; if (m >= 0 && m <= 0.5 && Math.random() < 0.8) continue; return [p, q]; } }
+
 const THEMES = [
   { id:"arc", titre:"Lire une mesure en radians", desc:"Mesure de l'arc dessiné, entre −2π et 2π (secteurs ou quadrillage).",
     gen(){ const t = tirage(); const [a, b] = t.pas; const max = Math.round(2 * b / a);   // nombre de pas dans 2π
@@ -299,6 +377,14 @@ const THEMES = [
         indice:"Mets toutes les fractions au même dénominateur (\\(2\\pi = \\frac{12\\pi}{6}\\) par exemple), puis ajoute les numérateurs.",
         correction:`Dénominateur commun : ${L}.<br>${TD(`${ecr(termes)} = ${brut}${tot}${(L !== Q || num !== P) && L !== 1 ? " = " + texPi(P, Q) : ""}`)}` };
     } },
+  { sec:"val", id:"val1", titre:"Valeurs remarquables — niveau 1", desc:"cos, sin et tan des multiples de π/2, avec la figure.",
+    gen(){ return exValeurs(alea(-4, 4), 2, true); } },
+  { sec:"val", id:"val2", titre:"Valeurs remarquables — niveau 2", desc:"Le premier quadrant : 0, π/6, π/4, π/3, π/2, avec la figure.",
+    gen(){ return exValeurs(...choisir([[0, 1], [1, 6], [1, 4], [1, 3], [1, 2], [1, 6], [1, 4], [1, 3]]), true); } },
+  { sec:"val", id:"val3", titre:"Valeurs remarquables — niveau 3", desc:"Tous les angles remarquables, avec la figure.",
+    gen(){ return exValeurs(...tirerRemarq(), true); } },
+  { sec:"val", id:"val4", titre:"Valeurs remarquables — niveau 4", desc:"Tous les angles remarquables, sans figure.",
+    gen(){ return exValeurs(...tirerRemarq(), false); } },
 ];
 
 /* ---------- vérification ---------- */
@@ -330,9 +416,11 @@ function menu(){
   $("#accueil").hidden = true;
   const sc = lireScores();
   let h = `<p class="intro">Choisis une vignette. Chaque série contient ${NB} exercices tirés au hasard : tu peux la refaire autant de fois que tu veux.</p>`;
-  h += `<h2 class="annee">Radians et cercle trigonométrique</h2><div class="grille">`;
-  THEMES.forEach((t, i) => h += `<button class="theme" data-id="${t.id}"><div class="t">${i + 1}. ${esc(t.titre)}</div><div class="d">${esc(t.desc)}</div>${sc[t.id] !== undefined ? `<div class="s">Meilleur score : ${String(sc[t.id]).replace(".", ",")} / ${NB}</div>` : ""}</button>`);
-  ecran.innerHTML = h + `</div>`;
+  const SECTIONS = [[undefined, "Radians et cercle trigonométrique"], ["val", "Valeurs remarquables : cos, sin, tan"]];
+  for (const [sec, titre] of SECTIONS) { h += `<h2 class="annee">${titre}</h2><div class="grille">`;
+  THEMES.forEach((t, i) => { if (t.sec !== sec) return; h += `<button class="theme" data-id="${t.id}"><div class="t">${i + 1}. ${esc(t.titre)}</div><div class="d">${esc(t.desc)}</div>${sc[t.id] !== undefined ? `<div class="s">Meilleur score : ${String(sc[t.id]).replace(".", ",")} / ${NB}</div>` : ""}</button>`; });
+  h += `</div>`; }
+  ecran.innerHTML = h;
   ecran.querySelectorAll("button.theme").forEach(b => b.onclick = () => demarrer(b.dataset.id));
   window.scrollTo(0, 0);
 }
@@ -348,8 +436,8 @@ function afficher(){
     <div class="haut"><span>${esc(th.titre)}</span><span>Exercice ${serie.n + 1} / ${NB} · Score : ${String(serie.points).replace(".", ",")}</span></div>
     <div class="progress"><div style="width:${serie.n / NB * 100}%"></div></div>
     <p class="consigne">${ex.consigne}</p>
-    ${ex.fig ? `<div class="figure" id="fig">${figure(ex.fig)}</div>` : ""}
-    ${ex.type === "placer" ? `<div class="aide">Touche le cercle à l'endroit voulu : le point M se place sur la graduation la plus proche. Tu peux le déplacer avant de valider.</div>` : `<input type="text" id="rep" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="${ex.type === "degres" ? "Ta réponse en degrés, par exemple 135" : "Ta réponse, par exemple -5π/6"}">
+    ${ex.fig ? `<div class="figure" id="fig">${figure(ex.fig)}</div>` : ex.figVal ? `<div class="figure" id="fig">${figureVal(ex.p, ex.q, false)}</div>` : ""}
+    ${ex.type === "valeurs" ? zoneValeurs() : ex.type === "placer" ? `<div class="aide">Touche le cercle à l'endroit voulu : le point M se place sur la graduation la plus proche. Tu peux le déplacer avant de valider.</div>` : `<input type="text" id="rep" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="${ex.type === "degres" ? "Ta réponse en degrés, par exemple 135" : "Ta réponse, par exemple -5π/6"}">
     <div class="symboles">${sy.map(c => `<button type="button" class="sym" data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>
     <div class="aide">${ex.type === "degres" ? "Écris un nombre de degrés (le symbole ° est facultatif)." : "Écris le résultat en fonction de π : 5π/6, −π/3, 2π, 0… (tu peux aussi taper « pi »)."}</div>`}
     <div class="btns">
@@ -360,7 +448,14 @@ function afficher(){
     <div id="retour"></div>
   </div>`;
   const rep = $("#rep");
-  if (ex.type === "placer") $("#fig").onclick = e => {
+  if (ex.type === "valeurs") { let dernier = $("#v0");
+    ecran.querySelectorAll(".valeurs input").forEach(i => { i.addEventListener("focus", () => dernier = i); i.addEventListener("keydown", e => { if (e.key === "Enter") $("#valider").click(); }); });
+    ecran.querySelectorAll(".sym").forEach(bt => { bt.onmousedown = e => e.preventDefault(); bt.onclick = () => {
+      if (bt.dataset.c === "nd") { dernier.value = "non défini"; dernier.focus(); return; }
+      if (/non/.test(dernier.value)) dernier.value = "";
+      const c = bt.dataset.c === "−" ? "-" : bt.dataset.c, d = dernier.selectionStart ?? dernier.value.length, f = dernier.selectionEnd ?? d;
+      dernier.value = dernier.value.slice(0, d) + c + dernier.value.slice(f); dernier.setSelectionRange(d + c.length, d + c.length); dernier.focus(); }; });
+  } else if (ex.type === "placer") $("#fig").onclick = e => {
     if (serie.fini) return;
     const svg = $("#fig svg"), pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
     const c = pt.matrixTransform(svg.getScreenCTM().inverse());
@@ -383,8 +478,9 @@ function valider(){
   if (serie.fini) return suivant();
   const ex = serie.ex;
   if (ex.type === "placer" && (serie.choix === null || serie.choix === undefined)) { $("#retour").innerHTML = `<div class="retour info">Touche d'abord le cercle pour placer M.</div>`; return; }
-  const v = ex.type === "placer" ? verifierPlace(ex, serie.choix) : verifier(ex, $("#rep").value);
+  const v = ex.type === "placer" ? verifierPlace(ex, serie.choix) : ex.type === "valeurs" ? verifierValeurs(ex) : verifier(ex, $("#rep").value);
   if (v.ok) return conclure(true);
+  if (v.attente) { $("#retour").innerHTML = `<div class="retour info">${esc(v.msg)}</div>`; return; }
   serie.essais++;
   if (serie.essais >= 2) return conclure(false, false, v.msg);
   $("#retour").innerHTML = `<div class="retour ko">✘ ${v.msg ? esc(v.msg) : "Ce n'est pas ça."} Essaie encore (encore 1 essai).</div>`;
@@ -398,8 +494,9 @@ function conclure(ok, abandon, msg){
     const faux = !ok && serie.choix !== null && serie.choix !== undefined;
     $("#fig").innerHTML = figure({ ...ex.fig, theta:Math.PI * ex.p / ex.q, arc:true, eleve: faux ? serie.choix : null });
     $("#retour").innerHTML = tete + `<div class="correction">${ex.correction}${faux ? "<br>Sur la figure, le rond vide est le point que tu avais placé." : ""}</div>`;
-  } else
-  $("#retour").innerHTML = tete + `<div class="correction"><b>Réponse : ${(ex.fig ? T : TD)(ex.reponseTex || texPi(ex.p, ex.q))}</b><br>${ex.correction}</div>`;
+  } else {
+  if (ex.type === "valeurs") { if (ex.figVal) $("#fig").innerHTML = figureVal(ex.p, ex.q, true); ecran.querySelectorAll(".valeurs input").forEach(i => i.disabled = true); }
+  $("#retour").innerHTML = tete + `<div class="correction"><b>Réponse : ${(ex.fig ? T : TD)(ex.reponseTex || texPi(ex.p, ex.q))}</b><br>${ex.correction}</div>`; }
   $("#valider").textContent = serie.n + 1 >= NB ? "Voir mon score" : "Exercice suivant →";
   $("#indice").disabled = true; $("#voir").disabled = true;
   serie.n++; $("#valider").onclick = suivant;

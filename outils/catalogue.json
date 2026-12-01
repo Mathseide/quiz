@@ -204,12 +204,14 @@
     {
       "code": "S7ma3FRA-Quiz-261201",
       "titre": "Logarithme, calculs et régression",
-      "fichier": "docs/S7ma3FRA-Quiz-261201.html"
+      "fichier": "docs/S7ma3FRA-Quiz-261201.html",
+      "libre": true
     },
     {
       "code": "S6ma5FRB-Quiz-261201",
       "titre": "Nombres complexes et calculs",
-      "fichier": "docs/S6ma5FRB-Quiz-261201.html"
+      "fichier": "docs/S6ma5FRB-Quiz-261201.html",
+      "libre": true
     }
   ]
 }

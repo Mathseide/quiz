@@ -38,6 +38,8 @@
   .ligneval { display:flex; align-items:center; gap:10px; font-size:1.25rem; }
   .ligneval .lab { min-width:110px; }
   .ligneval input { flex:1; font-size:1.25rem; padding:10px; border:2px solid #000; border-radius:10px; }
+  .choix { display:block; width:100%; text-align:left; font-size:1.2rem; padding:12px 16px; margin:8px 0; border:2px solid #000; border-radius:10px; background:#fff; color:#000; cursor:pointer; }
+  .choix.sel { background:#000; color:#fff; }
   .sym { min-width:56px; font-size:1.35rem; padding:10px 14px; border:2px solid #000; border-radius:10px; background:#fff; color:#000; cursor:pointer; }
   .btns { display:flex; flex-wrap:wrap; gap:10px; margin-top:18px; }
   .btn { font-size:1.1rem; padding:13px 22px; border:2px solid #000; border-radius:10px; background:#000; color:#fff; cursor:pointer; }
@@ -302,6 +304,39 @@ function exValeurs(p, q, avecFig){
 const REMARQ = (() => { const L = []; for (let k = -11; k <= 24; k++) { const [p, q] = red(k, 12); if ([1, 2, 3, 4, 6].includes(q) || p === 0) L.push([p, q]); } return L; })();
 function tirerRemarq(){ for (;;) { const [p, q] = choisir(REMARQ), m = p / q; if (m >= 0 && m <= 0.5 && Math.random() < 0.8) continue; return [p, q]; } }
 
+
+/* ---------- angles associés : -x, π + x, π - x ---------- */
+const ASSOC = {
+  "-x":  { tex:"-x", f:{ cos:[1, "cos"], sin:[-1, "sin"], tan:[-1, "tan"] }, sym:"M' est le symétrique de M par rapport à l'axe des abscisses : même abscisse, ordonnée opposée", ang:t => -t },
+  "pi+x":{ tex:"\\pi + x", f:{ cos:[-1, "cos"], sin:[-1, "sin"], tan:[1, "tan"] }, sym:"M' est le symétrique de M par rapport à l'origine O : abscisse et ordonnée opposées", ang:t => Math.PI + t },
+  "pi-x":{ tex:"\\pi - x", f:{ cos:[-1, "cos"], sin:[1, "sin"], tan:[-1, "tan"] }, sym:"M' est le symétrique de M par rapport à l'axe des ordonnées : même ordonnée, abscisse opposée", ang:t => Math.PI - t },
+};
+const texF = ([sg, f]) => `${sg < 0 ? "-" : ""}\\${f} x`;
+function figureAssoc(cle){
+  const t = 0.62, t2 = ASSOC[cle].ang(t);
+  let g = figure({ mode:"aucun", theta:t, arc:false }).replace("</svg>", "");
+  const [x1, y1] = [Math.cos(t) * R, -Math.sin(t) * R], [x2, y2] = [Math.cos(t2) * R, -Math.sin(t2) * R];
+  g += `<line x1="0" y1="0" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#000" stroke-width="1.4" stroke-dasharray="7 4"/>`;
+  g += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#000" stroke-width="1" stroke-dasharray="2 4"/>`;
+  for (const [x, y] of [[x1, y1], [x2, y2]]) g += `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x.toFixed(1)}" y2="0" stroke="#000" stroke-dasharray="3 3"/><line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="0" y2="${y.toFixed(1)}" stroke="#000" stroke-dasharray="3 3"/>`;
+  g += `<circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="7" fill="#fff" stroke="#000" stroke-width="3"/>`;
+  g += `<text x="${(Math.cos(t2) * R * 1.15).toFixed(1)}" y="${(-Math.sin(t2) * R * 1.15).toFixed(1)}" font-size="21" font-weight="bold" text-anchor="middle" dominant-baseline="central">M'</text>`;
+  g += `<text x="${(Math.cos(t / 2) * 46).toFixed(1)}" y="${(-Math.sin(t / 2) * 46).toFixed(1)}" font-size="16" font-style="italic" text-anchor="middle" dominant-baseline="central">x</text>`;
+  return g + `</svg>`;
+}
+function exAssoc(){
+  const cle = choisir(Object.keys(ASSOC)), A = ASSOC[cle], f = choisir(["cos", "sin", "tan"]), bon = A.f[f];
+  const opts = f === "tan" ? [[1, "tan"], [-1, "tan"], [1, "1/tan"], [-1, "1/tan"]] : [[1, "cos"], [-1, "cos"], [1, "sin"], [-1, "sin"]];
+  const choix = melanger(opts), iBon = choix.findIndex(o => o[0] === bon[0] && o[1] === bon[1]);
+  const lib = ([sg, g]) => g === "1/tan" ? `${sg < 0 ? "-" : ""}\\dfrac{1}{\\tan x}` : texF([sg, g]);
+  const toutes = ["cos", "sin", "tan"].map(h => `\\(${h === f ? "\\boxed{" : ""}\\${h}(${A.tex}) = ${texF(A.f[h])}${h === f ? "}" : ""}\\)`).join("<br>");
+  return { type:"assoc", choix:choix.map(lib), bon:iBon, p:0, q:1, fig:null,
+    consigne:`Pour tout réel \\(x\\), simplifie : \\(\\${f}(${A.tex})\\)`,
+    reponseTex:`\\${f}(${A.tex}) = ${texF(bon)}`,
+    indice:"Place le point M associé à x, puis le point M' associé à \\(" + A.tex + "\\) : quelle symétrie transforme M en M' ? Les coordonnées de M sont \\((\\cos x\\,;\\sin x)\\), et \\(\\tan x = \\frac{\\sin x}{\\cos x}\\).",
+    correction:`${A.sym}.<br>${toutes}${f === "tan" ? `<br>(\\(\\tan(${A.tex}) = \\dfrac{\\sin(${A.tex})}{\\cos(${A.tex})}\\))` : ""}<div class="figure">${figureAssoc(cle)}</div>` };
+}
+
 const THEMES = [
   { id:"arc", titre:"Lire une mesure en radians", desc:"Mesure de l'arc dessiné, entre −2π et 2π (secteurs ou quadrillage).",
     gen(){ const t = tirage(); const [a, b] = t.pas; const max = Math.round(2 * b / a);   // nombre de pas dans 2π
@@ -385,6 +420,8 @@ const THEMES = [
     gen(){ return exValeurs(...tirerRemarq(), true); } },
   { sec:"val", id:"val4", titre:"Valeurs remarquables — niveau 4", desc:"Tous les angles remarquables, sans figure.",
     gen(){ return exValeurs(...tirerRemarq(), false); } },
+  { sec:"val", id:"assoc", titre:"Angles associés : −x, π + x, π − x", desc:"cos, sin ou tan de −x, π + x ou π − x en fonction de x.",
+    gen(){ return exAssoc(); } },
 ];
 
 /* ---------- vérification ---------- */
@@ -416,7 +453,7 @@ function menu(){
   $("#accueil").hidden = true;
   const sc = lireScores();
   let h = `<p class="intro">Choisis une vignette. Chaque série contient ${NB} exercices tirés au hasard : tu peux la refaire autant de fois que tu veux.</p>`;
-  const SECTIONS = [[undefined, "Radians et cercle trigonométrique"], ["val", "Valeurs remarquables : cos, sin, tan"]];
+  const SECTIONS = [[undefined, "Radians et cercle trigonométrique"], ["val", "Cosinus, sinus et tangente"]];
   for (const [sec, titre] of SECTIONS) { h += `<h2 class="annee">${titre}</h2><div class="grille">`;
   THEMES.forEach((t, i) => { if (t.sec !== sec) return; h += `<button class="theme" data-id="${t.id}"><div class="t">${i + 1}. ${esc(t.titre)}</div><div class="d">${esc(t.desc)}</div>${sc[t.id] !== undefined ? `<div class="s">Meilleur score : ${String(sc[t.id]).replace(".", ",")} / ${NB}</div>` : ""}</button>`; });
   h += `</div>`; }
@@ -427,7 +464,7 @@ function menu(){
 function demarrer(id){ serie = { th:THEMES.find(t => t.id === id), n:0, points:0, ex:null, essais:0, fini:false }; $("#accueil").hidden = false; suivant(); }
 function suivant(){
   if (serie.n >= NB) return bilan();
-  let ex; do ex = serie.th.gen(); while (serie.ex && ex.p === serie.ex.p && ex.q === serie.ex.q);
+  let ex, k = 0; do ex = serie.th.gen(); while (serie.ex && ex.consigne === serie.ex.consigne && ++k < 30);
   serie.ex = ex; serie.essais = 0; serie.fini = false; serie.choix = null; afficher();
 }
 function afficher(){
@@ -437,7 +474,7 @@ function afficher(){
     <div class="progress"><div style="width:${serie.n / NB * 100}%"></div></div>
     <p class="consigne">${ex.consigne}</p>
     ${ex.fig ? `<div class="figure" id="fig">${figure(ex.fig)}</div>` : ex.figVal ? `<div class="figure" id="fig">${figureVal(ex.p, ex.q, false)}</div>` : ""}
-    ${ex.type === "valeurs" ? zoneValeurs() : ex.type === "placer" ? `<div class="aide">Touche le cercle à l'endroit voulu : le point M se place sur la graduation la plus proche. Tu peux le déplacer avant de valider.</div>` : `<input type="text" id="rep" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="${ex.type === "degres" ? "Ta réponse en degrés, par exemple 135" : "Ta réponse, par exemple -5π/6"}">
+    ${ex.type === "assoc" ? ex.choix.map((c, i) => `<button type="button" class="choix" data-i="${i}">\\(${c}\\)</button>`).join("") : ex.type === "valeurs" ? zoneValeurs() : ex.type === "placer" ? `<div class="aide">Touche le cercle à l'endroit voulu : le point M se place sur la graduation la plus proche. Tu peux le déplacer avant de valider.</div>` : `<input type="text" id="rep" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="${ex.type === "degres" ? "Ta réponse en degrés, par exemple 135" : "Ta réponse, par exemple -5π/6"}">
     <div class="symboles">${sy.map(c => `<button type="button" class="sym" data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>
     <div class="aide">${ex.type === "degres" ? "Écris un nombre de degrés (le symbole ° est facultatif)." : "Écris le résultat en fonction de π : 5π/6, −π/3, 2π, 0… (tu peux aussi taper « pi »)."}</div>`}
     <div class="btns">
@@ -448,7 +485,9 @@ function afficher(){
     <div id="retour"></div>
   </div>`;
   const rep = $("#rep");
-  if (ex.type === "valeurs") { let dernier = $("#v0");
+  if (ex.type === "assoc") ecran.querySelectorAll(".choix").forEach(b => b.onclick = () => { if (serie.fini) return; serie.choix = +b.dataset.i;
+    ecran.querySelectorAll(".choix").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); });
+  else if (ex.type === "valeurs") { let dernier = $("#v0");
     ecran.querySelectorAll(".valeurs input").forEach(i => { i.addEventListener("focus", () => dernier = i); i.addEventListener("keydown", e => { if (e.key === "Enter") $("#valider").click(); }); });
     ecran.querySelectorAll(".sym").forEach(bt => { bt.onmousedown = e => e.preventDefault(); bt.onclick = () => {
       if (bt.dataset.c === "nd") { dernier.value = "non défini"; dernier.focus(); return; }
@@ -477,8 +516,9 @@ function afficher(){
 function valider(){
   if (serie.fini) return suivant();
   const ex = serie.ex;
+  if (ex.type === "assoc" && (serie.choix === null || serie.choix === undefined)) { $("#retour").innerHTML = `<div class="retour info">Choisis une réponse.</div>`; return; }
   if (ex.type === "placer" && (serie.choix === null || serie.choix === undefined)) { $("#retour").innerHTML = `<div class="retour info">Touche d'abord le cercle pour placer M.</div>`; return; }
-  const v = ex.type === "placer" ? verifierPlace(ex, serie.choix) : ex.type === "valeurs" ? verifierValeurs(ex) : verifier(ex, $("#rep").value);
+  const v = ex.type === "placer" ? verifierPlace(ex, serie.choix) : ex.type === "valeurs" ? verifierValeurs(ex) : ex.type === "assoc" ? { ok:serie.choix === ex.bon } : verifier(ex, $("#rep").value);
   if (v.ok) return conclure(true);
   if (v.attente) { $("#retour").innerHTML = `<div class="retour info">${esc(v.msg)}</div>`; return; }
   serie.essais++;

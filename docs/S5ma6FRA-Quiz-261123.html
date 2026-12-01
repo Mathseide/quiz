@@ -55,8 +55,14 @@
   body.nb .corr.faux { border-left-style:double; border-left-width:8px; }
   body.nb .msg.info, body.nb .msg.err, body.nb .msg.warn, body.nb .brouillon { background:#fff; border:2px solid #111; }
   body.nb .sous, body.nb .num, body.nb .pts { color:#222; }
+  body.nb svg, body.nb img, body.nb .figure { filter:grayscale(1); }
+  #choixNB { position:fixed; right:10px; bottom:10px; z-index:999; background:#fff; color:#000; border:2px solid #000; border-radius:22px; padding:7px 14px; font:600 15px -apple-system,'Segoe UI',Helvetica,Arial,sans-serif; display:flex; align-items:center; gap:8px; box-shadow:0 2px 8px rgba(0,0,0,.25); cursor:pointer; }
+  #choixNB input { width:20px; height:20px; margin:0; accent-color:#000; }
   #alerteSortie { position:fixed; inset:0; background:rgba(0,0,0,.6); display:flex; align-items:center; justify-content:center; z-index:50; padding:16px; }
   .alerte-carte { background:#fff; border:4px solid #111; border-radius:14px; padding:22px; max-width:440px; text-align:center; font-size:1.2rem; color:#111; }
+  .tab-sem { border-collapse:collapse; width:100%; margin:12px 0; font-size:1.05rem; }
+  .tab-sem td { border:1.5px solid #000; padding:10px 12px; }
+  .tab-sem td:last-child { text-align:center; width:90px; font-size:1.2rem; }
 </style>
 </head>
 <body>
@@ -92,7 +98,7 @@ const CONFIG = {
   afficherNoteEleve: true,       // true = l'élève voit sa note après l'envoi
   afficherCorrigeEleve: true,    // true = l'élève voit aussi ses erreurs et le corrigé
   melangerQuestions: false,
-  noirEtBlanc: true,             // S5ma6FRA : affichage en noir et blanc
+  noirEtBlanc: "choix",             // S5ma6FRA : affichage en noir et blanc
 
   /* Types : voir le modèle ; "pi" : reponse = coefficient de π, modulo2pi = toute mesure de l'angle acceptée.
      Notations mathématiques en LaTeX entre \\( et \\). */
@@ -125,6 +131,7 @@ const CONFIG = {
       explication:"\\(C\\) est à \\(30^\\circ\\) après \\(\\pi\\) : \\(\\pi + \\dfrac{\\pi}{6} = \\dfrac{7\\pi}{6}\\), c'est-à-dire aussi \\(-\\dfrac{5\\pi}{6}\\)." }
   ]
 };
+
 
 /* ---- version débloquée : entraînement en accès libre ---- */
 Object.assign(CONFIG, { entrainement:true, dureeMinutes:0, debut:"", dernierDepart:"", fin:"",
@@ -261,6 +268,7 @@ function ecranAccueil(){
     }
     if (!infoCreneau().ouvert) return;
     clearInterval(minuteur);
+    if (Array.isArray(CONFIG.noirEtBlanc)) choixNB(nbPourEleve()); else document.body.classList.toggle("nb", nbPourEleve());
     const ancien = lireEtat();
     if (ancien && ancien.termine) {
       ecran.innerHTML = `<h2>Déjà remis</h2><div class="msg info">Le candidat ${esc(eleve.candidat)} a déjà remis ce quiz sur cet iPad.</div>`;
@@ -272,11 +280,29 @@ function ecranAccueil(){
     } else {
       etat = { debutTs: maintenant(), reponses, termine:false };
     }
-    sauver();
-    lancerChrono();
-    surveiller();
-    idx = 0; ecranQuestion();
+    const reprise = etat === ancien;
+    const partir = () => { sauver(); lancerChrono(); surveiller(); idx = 0; ecranQuestion(); };
+    if (CONFIG.infoSemestre && CONFIG.urlAppsScript && !reprise) return ecranSemestre(partir);
+    partir();
   };
+}
+
+/* ---------- bilan du semestre (CONFIG.infoSemestre, S4ma4FRA) ----------
+   Lu dans le tableur SEMESTRE par l'Apps Script (doGet) avant le départ du chrono :
+   toutes les colonnes à partir de C, avec leur titre, dans l'ordre du tableur. */
+function ecranSemestre(partir){
+  ecran.innerHTML = `<h2>Ton bilan du semestre</h2><div id="sem" class="msg info">Chargement de tes informations…</div>
+    <p>Le quiz démarre quand tu touches le bouton ci-dessous.</p><button class="btn" id="go2">Commencer le quiz</button>`;
+  $("#go2").onclick = partir;
+  const v = x => x === undefined || x === null || String(x).trim() === "" ? "—" : esc(x);
+  const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 8000);
+  fetch(`${CONFIG.urlAppsScript}?action=semestre&candidat=${encodeURIComponent(eleve.candidat)}&prenom=${encodeURIComponent(eleve.prenom)}`, { signal:ctrl.signal })
+    .then(r => r.json()).then(d => {
+      clearTimeout(t); const z = $("#sem"); if (!z) return;
+      if (!d.trouve) { z.innerHTML = "Je n'ai pas trouvé tes informations (vérifie ton numéro de candidat et ton prénom). Tu peux quand même faire le quiz."; return; }
+      z.className = "semestre";
+      z.innerHTML = `<table class="tab-sem">${(d.lignes || []).map(([t, x]) => `<tr><td>${esc(t)}</td><td><b>${v(x)}</b></td></tr>`).join("")}</table>`;
+    }).catch(() => { const z = $("#sem"); if (z) z.innerHTML = "Tes informations ne sont pas disponibles pour le moment. Tu peux quand même faire le quiz."; });
 }
 
 /* ---------- sorties du quiz (autre app, autre onglet, verrouillage) ---------- */
@@ -651,7 +677,35 @@ function ecranFin(res, message){
   maths(ecran);
 }
 
-if (CONFIG.noirEtBlanc) document.body.classList.add("nb");
+/* noir et blanc :
+   - CONFIG.noirEtBlanc = true : noir et blanc pour tous, sans choix ;
+   - CONFIG.noirEtBlanc = [["n° candidat", "prénom"], …] (S5ma6FRA) : couleur par défaut, noir et blanc par défaut
+     pour ces élèves (après la connexion), et case « Noir et blanc » pour changer ;
+   - CONFIG.noirEtBlanc = "choix" (versions débloquées S5ma6FRA) : case « Noir et blanc », réglage mémorisé
+     sur l'appareil (le même que dans les applis du site), couleur par défaut.
+   Au déblocage, la liste nominative est remplacée par "choix" : aucun nom en clair sur GitHub. */
+const CLE_NB = "affichage-noir-et-blanc";
+function sansAccent(s){ return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
+function nbMemorise(){ try { return localStorage.getItem(CLE_NB) === "1"; } catch(e) { return false; } }
+function nbPourEleve(){
+  const n = CONFIG.noirEtBlanc;
+  if (Array.isArray(n)) return n.some(([c, p]) => String(eleve.candidat).trim() === String(c) && sansAccent(eleve.prenom) === sansAccent(p));
+  if (n === "choix") return nbMemorise();
+  return !!n;
+}
+function choixNB(actif){
+  document.body.classList.toggle("nb", actif);
+  if ($("#choixNB")) { $("#choixNB input").checked = actif; return; }
+  const l = document.createElement("label"); l.id = "choixNB";
+  l.innerHTML = `<input type="checkbox"${actif ? " checked" : ""}> Noir et blanc`;
+  l.querySelector("input").addEventListener("change", e => {
+    document.body.classList.toggle("nb", e.target.checked);
+    try { localStorage.setItem(CLE_NB, e.target.checked ? "1" : "0"); } catch(err) {}
+  });
+  document.body.appendChild(l);
+}
+if (CONFIG.noirEtBlanc === true) document.body.classList.add("nb");
+else if (CONFIG.noirEtBlanc === "choix") choixNB(nbMemorise());
 init();
 </script>
 </body>

@@ -55,6 +55,14 @@
   body.nb .corr.faux { border-left-style:double; border-left-width:8px; }
   body.nb .msg.info, body.nb .msg.err, body.nb .msg.warn, body.nb .brouillon { background:#fff; border:2px solid #111; }
   body.nb .sous, body.nb .num, body.nb .pts { color:#222; }
+  body.nb svg, body.nb img, body.nb .figure { filter:grayscale(1); }
+  #choixNB { position:fixed; right:10px; bottom:10px; z-index:999; background:#fff; color:#000; border:2px solid #000; border-radius:22px; padding:7px 14px; font:600 15px -apple-system,'Segoe UI',Helvetica,Arial,sans-serif; display:flex; align-items:center; gap:8px; box-shadow:0 2px 8px rgba(0,0,0,.25); cursor:pointer; }
+  #choixNB input { width:20px; height:20px; margin:0; accent-color:#000; }
+  #alerteSortie { position:fixed; inset:0; background:rgba(0,0,0,.6); display:flex; align-items:center; justify-content:center; z-index:50; padding:16px; }
+  .alerte-carte { background:#fff; border:4px solid #111; border-radius:14px; padding:22px; max-width:440px; text-align:center; font-size:1.2rem; color:#111; }
+  .tab-sem { border-collapse:collapse; width:100%; margin:12px 0; font-size:1.05rem; }
+  .tab-sem td { border:1.5px solid #000; padding:10px 12px; }
+  .tab-sem td:last-child { text-align:center; width:90px; font-size:1.2rem; }
 </style>
 </head>
 <body>
@@ -71,6 +79,7 @@
    ===================================================================== */
 const CONFIG = {
   titre: "Quiz — Calculs, puissances et trinôme",
+  noirEtBlanc: "choix",
   sousTitre: "S5 maths 6 périodes",
   emailEnseignant: "maths.eide@gmail.com",
   urlAppsScript: "https://script.google.com/macros/s/AKfycbxm7AVQea6Fr2ph2iWXSaT45YFIthvk5JCTXJdbBj1aVj8KAiF1FIOqRaE9GLghWQKh/exec",
@@ -119,6 +128,7 @@ const CONFIG = {
       explication:"\\(f(0) = -2(0-3)^{2} + 5 = -2 \\times 9 + 5 = -18 + 5 = -13\\)." }
   ]
 };
+
 
 
 /* ---- version débloquée : entraînement en accès libre ---- */
@@ -256,6 +266,7 @@ function ecranAccueil(){
     }
     if (!infoCreneau().ouvert) return;
     clearInterval(minuteur);
+    if (Array.isArray(CONFIG.noirEtBlanc)) choixNB(nbPourEleve()); else document.body.classList.toggle("nb", nbPourEleve());
     const ancien = lireEtat();
     if (ancien && ancien.termine) {
       ecran.innerHTML = `<h2>Déjà remis</h2><div class="msg info">Le candidat ${esc(eleve.candidat)} a déjà remis ce quiz sur cet iPad.</div>`;
@@ -263,13 +274,67 @@ function ecranAccueil(){
     }
     if (ancien && ancien.reponses && ancien.reponses.length === questions.length) {
       etat = ancien; reponses = ancien.reponses;          // reprise après rechargement
+      if (etat.vu) noterSortie(etat.vu, maintenant(), "page rechargée");
     } else {
       etat = { debutTs: maintenant(), reponses, termine:false };
     }
-    sauver();
-    lancerChrono();
-    idx = 0; ecranQuestion();
+    const reprise = etat === ancien;
+    const partir = () => { sauver(); lancerChrono(); surveiller(); idx = 0; ecranQuestion(); };
+    if (CONFIG.infoSemestre && CONFIG.urlAppsScript && !reprise) return ecranSemestre(partir);
+    partir();
   };
+}
+
+/* ---------- bilan du semestre (CONFIG.infoSemestre, S4ma4FRA) ----------
+   Lu dans le tableur SEMESTRE par l'Apps Script (doGet) avant le départ du chrono :
+   toutes les colonnes à partir de C, avec leur titre, dans l'ordre du tableur. */
+function ecranSemestre(partir){
+  ecran.innerHTML = `<h2>Ton bilan du semestre</h2><div id="sem" class="msg info">Chargement de tes informations…</div>
+    <p>Le quiz démarre quand tu touches le bouton ci-dessous.</p><button class="btn" id="go2">Commencer le quiz</button>`;
+  $("#go2").onclick = partir;
+  const v = x => x === undefined || x === null || String(x).trim() === "" ? "—" : esc(x);
+  const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 8000);
+  fetch(`${CONFIG.urlAppsScript}?action=semestre&candidat=${encodeURIComponent(eleve.candidat)}&prenom=${encodeURIComponent(eleve.prenom)}`, { signal:ctrl.signal })
+    .then(r => r.json()).then(d => {
+      clearTimeout(t); const z = $("#sem"); if (!z) return;
+      if (!d.trouve) { z.innerHTML = "Je n'ai pas trouvé tes informations (vérifie ton numéro de candidat et ton prénom). Tu peux quand même faire le quiz."; return; }
+      z.className = "semestre";
+      z.innerHTML = `<table class="tab-sem">${(d.lignes || []).map(([t, x]) => `<tr><td>${esc(t)}</td><td><b>${v(x)}</b></td></tr>`).join("")}</table>`;
+    }).catch(() => { const z = $("#sem"); if (z) z.innerHTML = "Tes informations ne sont pas disponibles pour le moment. Tu peux quand même faire le quiz."; });
+}
+
+/* ---------- sorties du quiz (autre app, autre onglet, verrouillage) ---------- */
+let sortieDepuis = null;
+function noterSortie(de, a, nature){
+  if (!etat) return;
+  etat.sorties = etat.sorties || [];
+  etat.sorties.push({ heure: heure(de), duree: Math.max(1, Math.round((a - de) / 1000)), nature: nature || "" });
+  sauver();
+}
+function avertirSortie(){
+  if (document.getElementById("alerteSortie")) return;
+  const d = document.createElement("div");
+  d.id = "alerteSortie";
+  d.innerHTML = `<div class="alerte-carte"><p>⚠️ <b>Tu as quitté le quiz.</b></p><p>Ton professeur en sera informé.</p>
+    <button class="btn" id="alerteOk">J'ai compris, je continue</button></div>`;
+  document.body.appendChild(d);
+  document.getElementById("alerteOk").onclick = () => d.remove();
+}
+function surveiller(){
+  if (CONFIG.entrainement || surveiller.fait) return;
+  surveiller.fait = true;
+  document.addEventListener("visibilitychange", () => {
+    if (fini || !etat) return;
+    if (document.visibilityState === "hidden") { sortieDepuis = maintenant(); }
+    else if (sortieDepuis !== null) { noterSortie(sortieDepuis, maintenant()); sortieDepuis = null; avertirSortie(); }
+  });
+  setInterval(() => { if (etat && !fini && document.visibilityState === "visible") { etat.vu = maintenant(); sauver(); } }, 2000);
+}
+function bilanSorties(){
+  const l = (etat && etat.sorties) || [];
+  const total = l.reduce((t, x) => t + x.duree, 0);
+  return { n: l.length, total, court: l.length ? `${l.length} sortie${l.length > 1 ? "s" : ""} (${dureeTexte(total * 1000)})` : "aucune sortie",
+    detail: l.map(x => `${x.heure} pendant ${dureeTexte(x.duree * 1000)}${x.nature ? " (" + x.nature + ")" : ""}`).join(" ; ") };
 }
 
 /* ---------- chronomètre ---------- */
@@ -381,10 +446,11 @@ function normaliserSaisie(txt){
 }
 function lireExpression(txt, variables){
   const vars = (variables || ["x"]).map(v => v.toLowerCase()).sort((a, b) => b.length - a.length);
-  const s = normaliserSaisie(txt);
+  const s = normaliserSaisie(txt).replace(/racine|sqrt|rac/g, "√");
   if (!s) return null;
   const t = []; let k = 0;
   while (k < s.length) {
+    if (s[k] === "√" || s[k] === "|") { t.push(s[k]); k++; continue; }
     const v = vars.find(v => s.startsWith(v, k));
     if (v) { t.push({ v }); k += v.length; continue; }
     const n = s.slice(k).match(/^\d+(?:\.\d+)?|^\.\d+/);
@@ -392,9 +458,9 @@ function lireExpression(txt, variables){
     if ("+-*/^()".includes(s[k])) { t.push(s[k]); k++; continue; }
     return null;
   }
-  let i = 0;
+  let i = 0, absOuverts = 0;
   const vu = () => t[i], pris = c => (t[i] === c ? (i++, true) : false);
-  const debutFacteur = c => c !== undefined && (typeof c === "object" || c === "(" || /^[\d.]/.test(c));
+  const debutFacteur = c => c !== undefined && (typeof c === "object" || c === "(" || c === "√" || (c === "|" && !absOuverts) || /^[\d.]/.test(c));
   function somme(){ let a = produit(); for(;;){ if (pris("+")){ const b = produit(), p = a; a = e => p(e) + b(e); }
     else if (pris("-")){ const b = produit(), p = a; a = e => p(e) - b(e); } else return a; } }
   function produit(){ let a = implicite(); for(;;){ if (pris("*")){ const b = implicite(), p = a; a = e => p(e) * b(e); }
@@ -406,6 +472,8 @@ function lireExpression(txt, variables){
     if (c === undefined) throw 0;
     if (typeof c === "object") return e => e[c.v];
     if (c === "("){ const a = somme(); if (!pris(")")) throw 0; return a; }
+    if (c === "√"){ const a = pris("(") ? (() => { const b = somme(); if (!pris(")")) throw 0; return b; })() : puissance(); return e => Math.sqrt(a(e)); }
+    if (c === "|"){ absOuverts++; const a = somme(); if (!pris("|")) throw 0; absOuverts--; return e => Math.abs(a(e)); }
     if (/^[\d.]/.test(c)){ const v = parseFloat(c); return () => v; }
     throw 0; }
   try { const f = somme(); return i === t.length ? f : null; } catch(e) { return null; }
@@ -414,10 +482,14 @@ function memeExpression(r, attendus, variables){
   const vars = (variables || ["x"]).map(v => v.toLowerCase());
   const a = lireExpression(r, vars);
   if (!a) return false;
-  const essais = [0.7, 1.3, 2.1, -1.4, 3.7].map((x, n) => Object.fromEntries(vars.map((v, j) => [v, x + 0.37 * j * (n + 1) + 0.11 * j * j])));
+  const essais = [0.7, 1.3, 2.1, -1.4, 3.7, -2.6, 5.3].map((x, n) => Object.fromEntries(vars.map((v, j) => [v, x + 0.37 * j * (n + 1) + 0.11 * j * j])));
   return [].concat(attendus).some(att => { const b = lireExpression(att, vars); if (!b) return false;
-    return essais.every(e => { const u = a(e), w = b(e);
-      return isFinite(u) && isFinite(w) && Math.abs(u - w) <= 1e-9 * Math.max(1, Math.abs(w)); }); });
+    let comparees = 0;   /* hors de l'ensemble de définition (√ d'un négatif…) : les deux doivent être non définies */
+    const ok = essais.every(e => { const u = a(e), w = b(e);
+      if (!isFinite(w)) return !isFinite(u);
+      comparees++;
+      return isFinite(u) && Math.abs(u - w) <= 1e-9 * Math.max(1, Math.abs(w)); });
+    return ok && comparees >= 3; });
 }
 /* nombres contenus dans une réponse (« -1 et 3 », « x1 = -1 ; x2 = 3 », « (-1 ; -3) ») */
 function nombresDe(r){
@@ -488,7 +560,9 @@ function estJuste(q, r){
   if (q.type === "racine") { const v = lireRacine(r); return !!v && v.a === q.reponse.a && v.b === q.reponse.b; }
   if (q.type === "scientifique") { const v = lireScientifique(r);
     return !!v && Math.abs(v.a) >= 1 && Math.abs(v.a) < 10 && Math.abs(v.a * Math.pow(10, v.n) - q.reponse) <= 1e-9 * Math.abs(q.reponse); }
-  if (q.type === "pi") { const v = valeurPi(r); return v !== null && Math.abs(v - q.reponse * Math.PI) <= 1e-9; }
+  if (q.type === "pi") { const v = valeurPi(r); if (v === null) return false;
+    const d = v - q.reponse * Math.PI;   /* q.modulo2pi : toute mesure de l'angle est acceptée (à 2kπ près) */
+    return q.modulo2pi ? Math.abs(d / (2 * Math.PI) - Math.round(d / (2 * Math.PI))) <= 1e-9 : Math.abs(d) <= 1e-9; }
   if (q.type === "expression" || q.type === "formule") return false;
   if (q.type === "qcm" || q.type === "vf") return r === q.reponse;
   if (q.type === "nombre") { const n = lireNombre(r); return !isNaN(n) && Math.abs(n - q.reponse) <= (q.tolerance || 1e-9); }
@@ -536,10 +610,16 @@ function terminer(finPar){
     finPar
   };
   if (estMajore()) temps.retard += " · temps majoré (+25 %)";
+  const sorties = bilanSorties();
+  if (sorties.n) {
+    temps.retard += ` · A QUITTÉ LE QUIZ ${sorties.n} FOIS (${dureeTexte(sorties.total * 1000)}) : ${sorties.detail}`;
+    temps.finPar += ` · ${sorties.court}`;
+  }
   etat.termine = true; sauver();
   const res = corriger();
   const objet = `${CONFIG.titre} — ${eleve.candidat} ${eleve.prenom} — ${virgule(res.note)}/${res.noteSur}`
-              + (temps.retardMin >= 1 ? ` — RETARD ${temps.retardMin} min` : "") + (estMajore() ? " — temps majoré +25 %" : "");
+              + (temps.retardMin >= 1 ? ` — RETARD ${temps.retardMin} min` : "") + (estMajore() ? " — temps majoré +25 %" : "")
+              + (sorties.n ? ` — SORTIES ${sorties.n}` : "");
   const corps = texteMail(res, temps);
   const donnees = { quiz:CONFIG.titre, candidat:eleve.candidat, prenom:eleve.prenom + (estMajore() ? " (temps majoré +25 %)" : ""), objet, corps, ...temps, ...res,
                     details: res.details.map(({tex, ...d}) => d) };
@@ -595,7 +675,35 @@ function ecranFin(res, message){
   maths(ecran);
 }
 
-if (CONFIG.noirEtBlanc) document.body.classList.add("nb");
+/* noir et blanc :
+   - CONFIG.noirEtBlanc = true : noir et blanc pour tous, sans choix ;
+   - CONFIG.noirEtBlanc = [["n° candidat", "prénom"], …] (S5ma6FRA) : couleur par défaut, noir et blanc par défaut
+     pour ces élèves (après la connexion), et case « Noir et blanc » pour changer ;
+   - CONFIG.noirEtBlanc = "choix" (versions débloquées S5ma6FRA) : case « Noir et blanc », réglage mémorisé
+     sur l'appareil (le même que dans les applis du site), couleur par défaut.
+   Au déblocage, la liste nominative est remplacée par "choix" : aucun nom en clair sur GitHub. */
+const CLE_NB = "affichage-noir-et-blanc";
+function sansAccent(s){ return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
+function nbMemorise(){ try { return localStorage.getItem(CLE_NB) === "1"; } catch(e) { return false; } }
+function nbPourEleve(){
+  const n = CONFIG.noirEtBlanc;
+  if (Array.isArray(n)) return n.some(([c, p]) => String(eleve.candidat).trim() === String(c) && sansAccent(eleve.prenom) === sansAccent(p));
+  if (n === "choix") return nbMemorise();
+  return !!n;
+}
+function choixNB(actif){
+  document.body.classList.toggle("nb", actif);
+  if ($("#choixNB")) { $("#choixNB input").checked = actif; return; }
+  const l = document.createElement("label"); l.id = "choixNB";
+  l.innerHTML = `<input type="checkbox"${actif ? " checked" : ""}> Noir et blanc`;
+  l.querySelector("input").addEventListener("change", e => {
+    document.body.classList.toggle("nb", e.target.checked);
+    try { localStorage.setItem(CLE_NB, e.target.checked ? "1" : "0"); } catch(err) {}
+  });
+  document.body.appendChild(l);
+}
+if (CONFIG.noirEtBlanc === true) document.body.classList.add("nb");
+else if (CONFIG.noirEtBlanc === "choix") choixNB(nbMemorise());
 init();
 </script>
 </body>

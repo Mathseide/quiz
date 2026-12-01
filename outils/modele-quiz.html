@@ -56,6 +56,8 @@
   body.nb .msg.info, body.nb .msg.err, body.nb .msg.warn, body.nb .brouillon { background:#fff; border:2px solid #111; }
   body.nb .sous, body.nb .num, body.nb .pts { color:#222; }
   body.nb svg, body.nb img, body.nb .figure { filter:grayscale(1); }
+  #choixNB { position:fixed; right:10px; bottom:10px; z-index:999; background:#fff; color:#000; border:2px solid #000; border-radius:22px; padding:7px 14px; font:600 15px -apple-system,'Segoe UI',Helvetica,Arial,sans-serif; display:flex; align-items:center; gap:8px; box-shadow:0 2px 8px rgba(0,0,0,.25); cursor:pointer; }
+  #choixNB input { width:20px; height:20px; margin:0; accent-color:#000; }
   #alerteSortie { position:fixed; inset:0; background:rgba(0,0,0,.6); display:flex; align-items:center; justify-content:center; z-index:50; padding:16px; }
   .alerte-carte { background:#fff; border:4px solid #111; border-radius:14px; padding:22px; max-width:440px; text-align:center; font-size:1.2rem; color:#111; }
   .tab-sem { border-collapse:collapse; width:100%; margin:12px 0; font-size:1.05rem; }
@@ -97,7 +99,7 @@ const CONFIG = {
   afficherNoteEleve: false,      // true = l'élève voit sa note après l'envoi
   afficherCorrigeEleve: false,   // true = l'élève voit aussi ses erreurs et le corrigé
   melangerQuestions: false,
-  noirEtBlanc: false,       // true = noir et blanc pour tous ; S5ma6FRA : [["18", "Léa"]] (sur une seule ligne)
+  noirEtBlanc: false,       // true = noir et blanc pour tous ; S5ma6FRA : [["18", "Léa"]] (une seule ligne) → couleur + case à cocher
   infoSemestre: false,      // S4ma4FRA : true → bilan du semestre (tableur SEMESTRE) affiché avant le départ
 
   /* Types : "qcm" (choix + reponse = indice, 0 = première), "vf" (reponse true/false),
@@ -254,7 +256,7 @@ function ecranAccueil(){
     }
     if (!infoCreneau().ouvert) return;
     clearInterval(minuteur);
-    document.body.classList.toggle("nb", nbPourEleve());
+    if (Array.isArray(CONFIG.noirEtBlanc)) choixNB(nbPourEleve()); else document.body.classList.toggle("nb", nbPourEleve());
     const ancien = lireEtat();
     if (ancien && ancien.termine) {
       ecran.innerHTML = `<h2>Déjà remis</h2><div class="msg info">Le candidat ${esc(eleve.candidat)} a déjà remis ce quiz sur cet iPad.</div>`;
@@ -663,15 +665,35 @@ function ecranFin(res, message){
   maths(ecran);
 }
 
-/* noir et blanc : CONFIG.noirEtBlanc = true (pour tous) ou [["n° candidat", "prénom"], …] (seulement ces élèves,
-   appliqué après la connexion ; la liste est remplacée par true au déblocage). */
+/* noir et blanc :
+   - CONFIG.noirEtBlanc = true : noir et blanc pour tous, sans choix ;
+   - CONFIG.noirEtBlanc = [["n° candidat", "prénom"], …] (S5ma6FRA) : couleur par défaut, noir et blanc par défaut
+     pour ces élèves (après la connexion), et case « Noir et blanc » pour changer ;
+   - CONFIG.noirEtBlanc = "choix" (versions débloquées S5ma6FRA) : case « Noir et blanc », réglage mémorisé
+     sur l'appareil (le même que dans les applis du site), couleur par défaut.
+   Au déblocage, la liste nominative est remplacée par "choix" : aucun nom en clair sur GitHub. */
+const CLE_NB = "affichage-noir-et-blanc";
 function sansAccent(s){ return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
+function nbMemorise(){ try { return localStorage.getItem(CLE_NB) === "1"; } catch(e) { return false; } }
 function nbPourEleve(){
   const n = CONFIG.noirEtBlanc;
   if (Array.isArray(n)) return n.some(([c, p]) => String(eleve.candidat).trim() === String(c) && sansAccent(eleve.prenom) === sansAccent(p));
+  if (n === "choix") return nbMemorise();
   return !!n;
 }
-if (CONFIG.noirEtBlanc === true || (CONFIG.noirEtBlanc && CONFIG.entrainement)) document.body.classList.add("nb");
+function choixNB(actif){
+  document.body.classList.toggle("nb", actif);
+  if ($("#choixNB")) { $("#choixNB input").checked = actif; return; }
+  const l = document.createElement("label"); l.id = "choixNB";
+  l.innerHTML = `<input type="checkbox"${actif ? " checked" : ""}> Noir et blanc`;
+  l.querySelector("input").addEventListener("change", e => {
+    document.body.classList.toggle("nb", e.target.checked);
+    try { localStorage.setItem(CLE_NB, e.target.checked ? "1" : "0"); } catch(err) {}
+  });
+  document.body.appendChild(l);
+}
+if (CONFIG.noirEtBlanc === true) document.body.classList.add("nb");
+else if (CONFIG.noirEtBlanc === "choix") choixNB(nbMemorise());
 init();
 </script>
 </body>

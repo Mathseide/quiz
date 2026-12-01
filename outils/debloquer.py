@@ -41,8 +41,8 @@ for code, mdp in zip(args[::2], args[1::2]):
     source = dechiffrer(m.group(1), mdp.strip().lower()) if m else page
     a, b = section(source)
     config = re.sub(r"^\s*tempsMajore\s*:.*\n", "", source[a:b], flags=re.M)
-    # liste nominative du noir et blanc → noir et blanc pour tous (aucun nom en clair sur GitHub)
-    config = re.sub(r"^(\s*)noirEtBlanc\s*:\s*\[.*?\]\s*,", r"\1noirEtBlanc: true,", config, flags=re.M)
+    # liste nominative du noir et blanc → case « Noir et blanc » au choix (aucun nom en clair sur GitHub)
+    config = re.sub(r"^(\s*)noirEtBlanc\s*:\s*\[.*?\]\s*,", r'\1noirEtBlanc: "choix",', config, flags=re.M)
     config = re.sub(r"\n/\* ---- version débloquée.*?\}\);\n", "\n", config, flags=re.S)
     ma, mb = section(modele)
     page = modele[:ma] + config + FORCER + modele[mb:]

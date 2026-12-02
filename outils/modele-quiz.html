@@ -103,7 +103,7 @@ const CONFIG = {
   infoSemestre: false,      // S4ma4FRA : true → bilan du semestre (tableur SEMESTRE) affiché avant le départ
 
   /* Types : "qcm" (choix + reponse = indice, 0 = première), "vf" (reponse true/false),
-     "nombre" (reponse, tolerance facultative), "texte" (reponses = [...]).
+     "nombre" (reponse, tolerance facultative), "texte" (reponses = [...], motsCles = [...] facultatif).
      points facultatif : les points non attribués se partagent le reste de noteSur.
      explication facultative : affichée à l'élève dans le corrigé. */
   questions: [
@@ -563,6 +563,8 @@ function estJuste(q, r){
     const b = q.type === "ensemble" ? [...q.reponse].sort((u, v) => u - v) : q.reponse;
     return a.every((x, k) => Math.abs(x - b[k]) <= (q.tolerance || 1e-9));
   }
+  /* q.motsCles (type "texte") : réponse rédigée acceptée si elle contient une des expressions */
+  if (q.motsCles && q.motsCles.some(m => normaliser(r).includes(normaliser(m)))) return true;
   return q.reponses.some(a => normaliser(a) === normaliser(r) || normaliserSaisie(a) === normaliserSaisie(r));
 }
 function corriger(){

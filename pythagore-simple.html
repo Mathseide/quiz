@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="fr" data-filtre-nb>
+<head>
+<script src="assets/affichage.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Chap3-Fiche1-Théorème de Pythagore simple</title>
+<style>
+:root{--bleu:#2563eb;--orange:#ea580c;--vert:#16a34a;--rouge:#dc2626;--violet:#7c3aed;--fond:#f4f6fb;--texte:#1f2937;--gris:#6b7280}
+*{box-sizing:border-box}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;background:var(--fond);color:var(--texte);font-size:19px;line-height:1.5}
+header{background:#1e3a8a;color:#fff;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+header h1{font-size:22px;margin:0}
+header button{font:inherit;font-size:16px;background:rgba(255,255,255,.15);color:#fff;border:none;border-radius:10px;padding:8px 14px;cursor:pointer}
+main{max-width:820px;margin:0 auto;padding:18px}
+.card{background:#fff;border-radius:16px;padding:18px 20px;box-shadow:0 2px 8px rgba(0,0,0,.06);margin-bottom:16px}
+.level{display:flex;align-items:center;gap:14px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;background:#fff;border-radius:16px;padding:16px 18px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);border:2px solid transparent}
+.level.next{border-color:var(--bleu)}
+.level .num{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:20px;background:#e0e7ff;color:#1e3a8a;flex-shrink:0}
+.level.done .num{background:#dcfce7;color:var(--vert)}
+.level.locked{opacity:.45;cursor:not-allowed}
+.level .t{flex:1;font-weight:600}
+.level .s{display:block;font-size:15px;color:var(--gris);font-weight:400}
+.level .st{font-size:26px}
+.btn{font:inherit;font-weight:600;border:none;border-radius:12px;padding:12px 22px;background:var(--bleu);color:#fff;cursor:pointer;min-height:52px}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.sec{background:#e5e7eb;color:var(--texte)}
+.btn.red{background:var(--rouge)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.opt{font:inherit;font-size:21px;padding:12px;border-radius:12px;border:2px solid #cbd5e1;background:#fff;cursor:pointer;min-height:60px;color:var(--texte)}
+.opt.ok{border-color:var(--vert);background:#dcfce7}
+.opt.ko{border-color:var(--rouge);background:#fee2e2}
+.opt:disabled{cursor:default}
+.fig{display:flex;justify-content:center;margin:6px 0}
+.fig svg{width:100%;max-width:500px;height:auto}
+.prompt{font-size:21px;font-weight:600;margin:10px 0 4px}
+.hat{position:relative;display:inline-block;padding-top:.3em;line-height:1;white-space:nowrap}
+.hat::before{content:"";position:absolute;left:-1px;right:-1px;top:0;height:.34em;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30' preserveAspectRatio='none'><path d='M3 27 L50 4 L97 27' fill='none' stroke='%231f2937' stroke-width='2.2' vector-effect='non-scaling-stroke'/></svg>") no-repeat center/100% 100%}
+.fb{margin-top:14px;padding:14px 16px;border-radius:12px;display:none}
+.fb.ok{display:block;background:#dcfce7;border-left:6px solid var(--vert)}
+.fb.ko{display:block;background:#fee2e2;border-left:6px solid var(--rouge)}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.badge{background:#e0e7ff;color:#1e3a8a;border-radius:999px;padding:3px 12px;font-weight:700;font-size:16px;margin-right:8px}
+.dots{display:flex;gap:8px;margin:10px 0}
+.dot{width:18px;height:18px;border-radius:50%;background:#e5e7eb}
+.dot.ok{background:var(--vert)}.dot.ko{background:var(--rouge)}.dot.cur{box-shadow:0 0 0 3px var(--bleu)}
+.numrow{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.numrow input{font:inherit;font-size:26px;width:130px;padding:8px 12px;border:2px solid #cbd5e1;border-radius:12px;text-align:center}
+.numrow .deg{font-size:26px;font-weight:700}
+.rappel{background:#eff6ff;border-left:6px solid var(--bleu)}
+.rappel h3{margin:0 0 8px}
+.rappel ul{margin:6px 0;padding-left:22px}
+details.mini{margin:6px 0 4px;background:#eff6ff;border-radius:12px;padding:8px 14px}
+details.mini summary{cursor:pointer;font-weight:600;color:#1e3a8a}
+.actions{margin-top:14px}
+.big{font-size:44px;font-weight:800;text-align:center;margin:6px 0}
+.center{text-align:center}
+.trophy{background:linear-gradient(135deg,#fef3c7,#dcfce7);border:2px solid #facc15}
+label.nm{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+label.nm input{font:inherit;padding:8px 12px;border:2px solid #cbd5e1;border-radius:10px;flex:1;min-width:180px}
+.leg{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:middle;margin-right:4px}
+.side{cursor:pointer}
+.build{font-size:26px;font-weight:700;margin:14px 0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.slot{display:inline-block;min-width:70px;text-align:center;border-bottom:3px solid #94a3b8;padding:2px 6px;color:var(--bleu)}
+.slot.cur{border-bottom-color:var(--bleu);background:#eff6ff}
+.build sup{font-size:.6em}
+.sides{display:flex;gap:12px;flex-wrap:wrap}
+.sides .opt{min-width:90px}
+.form{font-size:22px;font-weight:700;text-align:center;background:#fff;border-radius:12px;padding:8px;margin:8px 0}
+@media (max-width:520px){.opts{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><h1>📐 Chap3-Fiche1 – Pythagore simple</h1><button id="home" type="button">Menu</button></header>
+<main id="app"></main>
+<script>
+/* ====== Réglages ====== */
+const CFG = { N: 8, SEUIL: 7 };          // 8 questions par série, 7 bonnes réponses pour valider
+const KEY = 'pythagore-simple-v1';
+
+/* ====== Progression (sauvegardée sur l'iPad) ====== */
+let prog = { done:[false,false], dates:[], nom:'' };
+try { const s = localStorage.getItem(KEY); if (s) prog = Object.assign(prog, JSON.parse(s)); } catch(e) {}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(prog)); } catch(e) {} }
+
+/* ====== Outils ====== */
+const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const LET = 'ABCDEFGHIJKLMNPRSTUVXYZ'.split('');
+const letters = n => shuffle(LET).slice(0,n);
+const R = Math.PI/180;
+const COL = { bleu:'#2563eb', vert:'#16a34a', rouge:'#dc2626', orange:'#ea580c' };
+const f = n => n.toFixed(1);
+const nm = (a,b) => [a,b].sort().join('');            // nom d'un côté, lettres dans l'ordre alphabétique
+const sq = s => `${s}<sup>2</sup>`;
+const segN = s => `[${s}]`;
+
+/* ====== Triangle rectangle ======
+   T.L[0] = sommet de l'angle droit, T.L[1], T.L[2] = les deux autres sommets.
+   Côtés : k=0 → [L1L2] (hypoténuse), k=1 → [L0L1], k=2 → [L0L2]. */
+const svg = c => `<svg viewBox="0 0 360 260" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,system-ui,sans-serif">${c}</svg>`;
+const txt = (P,s,col='#111',size=19) => `<text x="${f(P[0])}" y="${f(P[1])}" fill="${col}" font-size="${size}" font-weight="700" text-anchor="middle" dominant-baseline="central">${s}</text>`;
+function makeTri(L){
+  const t = rnd(0,359), a = 1, b = 0.55 + Math.random()*0.9;
+  let m = [[0,0],[a*Math.cos(t*R), -a*Math.sin(t*R)],[b*Math.cos((t+90)*R), -b*Math.sin((t+90)*R)]];
+  const xs=m.map(p=>p[0]), ys=m.map(p=>p[1]), x0=Math.min(...xs), y0=Math.min(...ys), w=Math.max(...xs)-x0, h=Math.max(...ys)-y0;
+  const s=Math.min(260/w,180/h,230);
+  const P=m.map(([x,y]) => [180+(x-x0-w/2)*s, 130+(y-y0-h/2)*s]);
+  L = L || letters(3);
+  const sides = [nm(L[1],L[2]), nm(L[0],L[1]), nm(L[0],L[2])];
+  return { P, L, sides, hyp:sides[0], legs:[sides[1],sides[2]] };
+}
+const SEG_IDX = [[1,2],[0,1],[0,2]];
+/* opts : hl = {k:couleur} côtés colorés ; tap = côtés cliquables */
+function drawTri(T,opts={}){
+  const hl = opts.hl||{}, P=T.P;
+  const G=[(P[0][0]+P[1][0]+P[2][0])/3,(P[0][1]+P[1][1]+P[2][1])/3];
+  let s='';
+  // angle droit
+  const V=P[0], U=P[1], W=P[2], u=[U[0]-V[0],U[1]-V[1]], w=[W[0]-V[0],W[1]-V[1]], nu=Math.hypot(...u), nw=Math.hypot(...w), q=16;
+  const A=[V[0]+u[0]/nu*q,V[1]+u[1]/nu*q], C=[V[0]+w[0]/nw*q,V[1]+w[1]/nw*q], B=[A[0]+w[0]/nw*q,A[1]+w[1]/nw*q];
+  s += `<polyline points="${f(A[0])},${f(A[1])} ${f(B[0])},${f(B[1])} ${f(C[0])},${f(C[1])}" fill="none" stroke="#111" stroke-width="2"/>`;
+  SEG_IDX.forEach(([i,j],k) => {
+    const col = hl[k] || '#111', wd = hl[k] ? 6 : 2.8;
+    s += `<line x1="${f(P[i][0])}" y1="${f(P[i][1])}" x2="${f(P[j][0])}" y2="${f(P[j][1])}" stroke="${col}" stroke-width="${wd}" stroke-linecap="round"/>`;
+  });
+  if (opts.tap) SEG_IDX.forEach(([i,j],k) => {
+    s += `<line class="side" data-k="${k}" x1="${f(P[i][0])}" y1="${f(P[i][1])}" x2="${f(P[j][0])}" y2="${f(P[j][1])}" stroke="#000" stroke-opacity="0" stroke-width="34" stroke-linecap="round"/>`;
+  });
+  P.forEach((Q,i) => { const dx=Q[0]-G[0], dy=Q[1]-G[1], n=Math.hypot(dx,dy)||1; s += txt([Q[0]+dx/n*20, Q[1]+dy/n*20], T.L[i]); });
+  return svg(s);
+}
+const triTxt = T => `${T.L.join('')}`;
+const explHyp = T => `Le triangle est rectangle en <b>${T.L[0]}</b>. L’hypoténuse est le côté <b>opposé à l’angle droit</b> : c’est celui qui n’a pas la lettre ${T.L[0]}, donc <b>${segN(T.hyp)}</b>.`;
+const egal = (h,a,b) => `${sq(h)} = ${sq(a)} + ${sq(b)}`;
+const explEg = T => `L’hypoténuse est <b>${segN(T.hyp)}</b>. Son carré est égal à la somme des carrés des deux autres côtés :<br><b>${egal(T.hyp,T.legs[0],T.legs[1])}</b>`;
+// angle droit présenté dans un ordre de lettres mélangé pour le nom du triangle
+const nomTri = T => shuffle(T.L).join('');
+
+/* ====== Niveau 1 : identifier l'hypoténuse ====== */
+function gen1a(){ // QCM avec figure
+  const T=makeTri(), o=shuffle(T.sides);
+  return { fig:drawTri(T), figAfter:drawTri(T,{hl:{0:COL.vert}}),
+    prompt:`Le triangle ${nomTri(T)} est rectangle. Quelle est son hypoténuse ?`, kind:'mcq',
+    opts:o.map(segN), good:o.indexOf(T.hyp), expl:explHyp(T) };
+}
+function gen1b(){ // toucher l'hypoténuse sur la figure
+  const T=makeTri();
+  return { fig:drawTri(T,{tap:true}), figAfter:drawTri(T,{hl:{0:COL.vert}}), T,
+    prompt:`Touche l’hypoténuse du triangle sur la figure.`, kind:'tap', expl:explHyp(T) };
+}
+function gen1c(){ // sans figure
+  const L=letters(3), T={L, sides:[nm(L[1],L[2]),nm(L[0],L[1]),nm(L[0],L[2])]}; T.hyp=T.sides[0];
+  const o=shuffle(T.sides);
+  return { fig:'', prompt:`Sans figure : le triangle ${shuffle(L).join('')} est rectangle en <b>${L[0]}</b>. Quelle est son hypoténuse ?`, kind:'mcq',
+    opts:o.map(segN), good:o.indexOf(T.hyp),
+    expl:`L’angle droit est en <b>${L[0]}</b>. L’hypoténuse est le côté opposé, celui qui ne contient pas ${L[0]} : <b>${segN(T.hyp)}</b>.` };
+}
+
+/* ====== Niveau 2 : hypoténuse puis égalité de Pythagore ====== */
+function gen2a(){ // QCM sur l'égalité
+  const T=makeTri(), [h,a,b]=[T.hyp,...shuffle(T.legs)];
+  const good = egal(h,a,b);
+  const wrong = shuffle([ egal(a,h,b), egal(b,a,h), `${h} = ${a} + ${b}`, `${sq(h)} = ${sq(a)} − ${sq(b)}` ]).slice(0,3);
+  const o = shuffle([good,...wrong]);
+  return { fig:drawTri(T), figAfter:drawTri(T,{hl:{0:COL.vert}}),
+    prompt:`Le triangle ${nomTri(T)} est rectangle. Quelle égalité de Pythagore est correcte ?`, kind:'mcq',
+    opts:o, good:o.indexOf(good), expl:explEg(T) };
+}
+function gen2b(withFig){ // construire l'égalité
+  const T=makeTri();
+  return { fig: withFig ? drawTri(T) : '', figAfter: withFig ? drawTri(T,{hl:{0:COL.vert}}) : '', T,
+    prompt: withFig ? `Le triangle ${nomTri(T)} est rectangle. Complète l’égalité de Pythagore en touchant les côtés.`
+                    : `Sans figure : le triangle ${nomTri(T)} est rectangle en <b>${T.L[0]}</b>. Complète l’égalité de Pythagore.`,
+    kind:'build', expl:explEg(T) };
+}
+
+/* ====== Rappels ====== */
+function rappel1(){
+  const T=makeTri(['A','B','C']); // fixe : rectangle en A
+  const P=[[110,190],[300,190],[110,60]]; T.P=P;
+  return `<h3>📘 Rappel – L’hypoténuse</h3><div class="fig">${drawTri(T,{hl:{0:COL.rouge}})}</div>
+  <ul><li>Dans un triangle rectangle, l’<b>hypoténuse</b> est le côté <b>opposé à l’angle droit</b> (en rouge).</li>
+  <li>C’est le <b>plus long</b> des trois côtés.</li>
+  <li>Astuce : repère le sommet de l’angle droit (ici <b>A</b>). L’hypoténuse est le côté formé par les <b>deux autres lettres</b> : <b>[BC]</b>.</li></ul>`;
+}
+function rappel2(){
+  const T=makeTri(['A','B','C']); T.P=[[110,190],[300,190],[110,60]];
+  return `<h3>📘 Rappel – Le théorème de Pythagore</h3><div class="fig">${drawTri(T,{hl:{0:COL.rouge}})}</div>
+  <p>Si le triangle ABC est rectangle en A, alors son hypoténuse est [BC] et :</p>
+  <div class="form">${egal('BC','AB','AC')}</div>
+  <ul><li>À gauche du signe = : le carré de l’<b>hypoténuse</b>.</li>
+  <li>À droite : la <b>somme</b> des carrés des <b>deux autres côtés</b> (dans n’importe quel ordre).</li>
+  <li>Méthode : 1) je repère l’angle droit ; 2) j’écris l’hypoténuse ; 3) j’écris l’égalité.</li></ul>`;
+}
+
+/* ====== Niveaux ====== */
+const LEVELS = [
+  { titre:'Identifier l’hypoténuse', desc:'Reconnaître le côté opposé à l’angle droit', rappel:rappel1, gen:()=>pick([gen1a,gen1a,gen1b,gen1b,gen1c])() },
+  { titre:'Égalité de Pythagore', desc:'Écrire l’égalité dans un triangle rectangle', rappel:rappel2, gen:()=>pick([gen2a,()=>gen2b(true),()=>gen2b(true),()=>gen2b(false)])() }
+];
+
+/* ====== Interface ====== */
+const app = document.getElementById('app');
+let cur = null;
+const unlocked = i => i===0 || prog.done[i-1];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function menu(){
+  cur = null;
+  const all = prog.done.every(Boolean);
+  const nextI = prog.done.findIndex(d=>!d);
+  let h = '';
+  if (all) h += `<div class="card trophy center"><div class="big">🏆</div><h2 style="margin:0">Bravo ${esc(prog.nom||'')} !</h2>
+    <p>Tu as validé les ${LEVELS.length} étapes de la fiche.<br><small>Dernière validation : ${esc(prog.dates[LEVELS.length-1]||'')}</small></p></div>`;
+  h += `<div class="card"><label class="nm">Ton prénom : <input id="nom" value="${esc(prog.nom||'')}" placeholder="Prénom Nom" autocomplete="off"></label>
+    <p style="margin:10px 0 0;color:var(--gris);font-size:16px">Chaque étape : ${CFG.N} questions. Il faut au moins ${CFG.SEUIL} bonnes réponses pour la valider et débloquer la suivante.</p></div>`;
+  LEVELS.forEach((L,i) => {
+    const d=prog.done[i], u=unlocked(i);
+    h += `<button class="level ${d?'done':''} ${u?'':'locked'} ${i===nextI?'next':''}" data-l="${i}" ${u?'':'disabled'}>
+      <span class="num">${i+1}</span><span class="t">${L.titre}<span class="s">${L.desc}</span></span>
+      <span class="st">${d?'✅':(u?'▶️':'🔒')}</span></button>`;
+  });
+  h += `<div class="center" id="rz"><button class="btn sec" id="reset" style="font-size:15px;min-height:40px;padding:8px 14px">Effacer ma progression</button></div>`;
+  app.innerHTML = h;
+  document.getElementById('nom').addEventListener('input', e => { prog.nom = e.target.value; save(); });
+  app.querySelectorAll('.level').forEach(b => b.addEventListener('click', () => { const i=+b.dataset.l; if (unlocked(i)) startLevel(i); }));
+  document.getElementById('reset').addEventListener('click', () => {
+    document.getElementById('rz').innerHTML = `<p>Tout effacer ? Il faudra tout recommencer.</p><div class="row" style="justify-content:center">
+      <button class="btn red" id="rzy">Oui, effacer</button><button class="btn sec" id="rzn">Annuler</button></div>`;
+    document.getElementById('rzy').onclick = () => { prog = { done:LEVELS.map(()=>false), dates:[], nom:prog.nom }; save(); menu(); };
+    document.getElementById('rzn').onclick = menu;
+  });
+  window.scrollTo(0,0);
+}
+
+function startLevel(l){
+  cur = { lvl:l, i:0, score:0, res:[] };
+  app.innerHTML = `<div class="card rappel">${LEVELS[l].rappel()}</div>
+    <div class="row"><button class="btn" id="go">Commencer les questions ▶</button><button class="btn sec" id="back">Retour au menu</button></div>`;
+  document.getElementById('go').onclick = newQuestion;
+  document.getElementById('back').onclick = menu;
+  window.scrollTo(0,0);
+}
+
+function dotsHtml(){
+  let s=''; for (let k=0;k<CFG.N;k++){ const r=cur.res[k]; s += `<span class="dot ${r===true?'ok':r===false?'ko':''} ${k===cur.i&&r===undefined?'cur':''}"></span>`; }
+  return s;
+}
+
+function newQuestion(){
+  const L=LEVELS[cur.lvl], q=L.gen(); cur.q=q; cur.answered=false;
+  let zone = '';
+  if (q.kind==='mcq') zone = `<div class="opts">${q.opts.map((o,k)=>`<button class="opt" data-k="${k}">${o}</button>`).join('')}</div>`;
+  if (q.kind==='build') zone = `<div class="build"><span class="slot cur" data-s="0">…</span><sup>2</sup> = <span class="slot" data-s="1">…</span><sup>2</sup> + <span class="slot" data-s="2">…</span><sup>2</sup></div>
+      <div class="sides">${shuffle(q.T.sides).map(s=>`<button class="opt sd" data-v="${s}">${s}</button>`).join('')}</div>
+      <div class="row" style="margin-top:12px"><button class="btn sec" id="clr">Effacer</button><button class="btn" id="val" disabled>Valider</button></div>`;
+  app.innerHTML = `<div class="card">
+    <div class="qhead"><div><span class="badge">Étape ${cur.lvl+1}</span><b>${L.titre}</b></div><span style="color:var(--gris)">Question ${cur.i+1} / ${CFG.N}</span></div>
+    <div class="dots" id="dots">${dotsHtml()}</div>
+    <details class="mini"><summary>📘 Revoir le rappel</summary>${L.rappel()}</details>
+    ${q.fig?`<div class="fig" id="fig">${q.fig}</div>`:''}
+    <p class="prompt">${q.prompt}</p>
+    ${zone}
+    <div class="fb" id="fb"></div><div class="actions" id="act"></div></div>`;
+  if (q.kind==='mcq'){
+    app.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => {
+      if (cur.answered) return;
+      const k=+b.dataset.k, ok = k===q.good;
+      app.querySelectorAll('.opt').forEach(x => { x.disabled=true; if (+x.dataset.k===q.good) x.classList.add('ok'); });
+      if (!ok) b.classList.add('ko');
+      answer(ok,'');
+    }));
+  }
+  if (q.kind==='tap'){
+    app.querySelectorAll('.side').forEach(l => l.addEventListener('click', () => {
+      if (cur.answered) return;
+      const k=+l.dataset.k, ok = k===0, hl={0:COL.vert}; if (!ok) hl[k]=COL.rouge;
+      q.figAfter = drawTri(q.T,{hl});
+      answer(ok, ok ? '' : `Tu as touché ${segN(q.T.sides[k])} (en rouge).<br>`);
+    }));
+  }
+  if (q.kind==='build'){
+    const vals=['','',''];
+    const slots=[...app.querySelectorAll('.slot')], btns=[...app.querySelectorAll('.sd')];
+    const refresh = () => {
+      const n = vals.findIndex(v=>!v);
+      slots.forEach((s,i) => { s.textContent = vals[i]||'…'; s.classList.toggle('cur', i===n); });
+      btns.forEach(b => b.disabled = vals.includes(b.dataset.v) || n<0);
+      document.getElementById('val').disabled = n>=0;
+    };
+    btns.forEach(b => b.addEventListener('click', () => { if (cur.answered) return; const n=vals.findIndex(v=>!v); if (n<0) return; vals[n]=b.dataset.v; refresh(); }));
+    document.getElementById('clr').onclick = () => { if (cur.answered) return; vals.fill(''); refresh(); };
+    document.getElementById('val').onclick = () => {
+      if (cur.answered || vals.includes('')) return;
+      btns.forEach(b=>b.disabled=true); document.getElementById('clr').disabled=true; document.getElementById('val').disabled=true;
+      const ok = vals[0]===q.T.hyp;
+      slots.forEach(s => s.style.color = ok ? COL.vert : COL.rouge);
+      answer(ok, ok ? '' : (vals[0]!==q.T.hyp ? `À gauche du signe =, il faut l’<b>hypoténuse</b>, pas ${vals[0]}.<br>` : ''));
+    };
+    refresh();
+  }
+  window.scrollTo(0,0);
+}
+
+function answer(ok,extra){
+  cur.answered=true; cur.res.push(ok); if (ok) cur.score++;
+  if (cur.q.figAfter && document.getElementById('fig')) document.getElementById('fig').innerHTML = cur.q.figAfter;
+  const fb=document.getElementById('fb');
+  fb.className='fb '+(ok?'ok':'ko');
+  fb.innerHTML = (ok?'<b>✅ Bravo !</b><br>':'<b>❌ Pas tout à fait.</b><br>') + extra + cur.q.expl;
+  document.getElementById('dots').innerHTML = dotsHtml();
+  const last = cur.i===CFG.N-1;
+  document.getElementById('act').innerHTML = `<button class="btn" id="nx">${last?'Voir mon résultat':'Question suivante ▶'}</button>`;
+  document.getElementById('nx').onclick = () => { cur.i++; if (cur.i<CFG.N) newQuestion(); else endSeries(); };
+  setTimeout(() => { const n=document.getElementById('nx'); if (n) n.scrollIntoView({behavior:'smooth',block:'center'}); }, 50);
+}
+
+function endSeries(){
+  const l=cur.lvl, ok = cur.score>=CFG.SEUIL;
+  if (ok){ prog.done[l]=true; prog.dates[l]=new Date().toLocaleString('fr-FR'); save(); }
+  const lastLevel = l===LEVELS.length-1;
+  app.innerHTML = `<div class="card center ${ok?'trophy':''}">
+    <div class="big">${ok?'🎉':'💪'}</div>
+    <h2 style="margin:0">${cur.score} / ${CFG.N}</h2>
+    <p>${ok ? `Étape ${l+1} validée !` + (lastLevel ? ' Tu as terminé toute la fiche.' : ' L’étape suivante est débloquée.')
+            : `Il faut au moins ${CFG.SEUIL} bonnes réponses. Relis le rappel et recommence une nouvelle série.`}</p>
+    <div class="row" style="justify-content:center">
+      ${ok ? (lastLevel ? `<button class="btn" id="m">Voir le menu</button>` : `<button class="btn" id="n">Étape suivante ▶</button><button class="btn sec" id="m">Menu</button>`)
+           : `<button class="btn" id="r">Recommencer l’étape</button><button class="btn sec" id="m">Menu</button>`}
+    </div></div>`;
+  const b = id => document.getElementById(id);
+  if (b('m')) b('m').onclick = menu;
+  if (b('n')) b('n').onclick = () => startLevel(l+1);
+  if (b('r')) b('r').onclick = () => startLevel(l);
+  window.scrollTo(0,0);
+}
+
+document.getElementById('home').onclick = menu;
+menu();
+</script>
+</body>
+</html>

@@ -246,7 +246,8 @@
     {
       "code": "S7ma3FRA-Quiz-261204",
       "titre": "Corrélation et calculatrice NumWorks",
-      "fichier": "docs/S7ma3FRA-Quiz-261204.html"
+      "fichier": "docs/S7ma3FRA-Quiz-261204.html",
+      "libre": true
     },
     {
       "code": "S4ma4FRA-Aide-261204",

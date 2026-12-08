@@ -484,7 +484,10 @@ function memeExpression(r, attendus, variables){
 /* nombres contenus dans une réponse (« -1 et 3 », « x1 = -1 ; x2 = 3 », « (-1 ; -3) ») */
 function nombresDe(r){
   const s = String(r).replace(/−/g, "-").replace(/x\s*[₁₂12]/gi, "x");
-  return (s.match(/-?\d+(?:[.,]\d+)?/g) || []).map(t => parseFloat(t.replace(",", ".")));
+  /* nombres décimaux ou fractions (« 1/3 », « -2/5 ») */
+  return (s.match(/-?\d+(?:[.,]\d+)?(?:\s*\/\s*\d+(?:[.,]\d+)?)?/g) || []).map(t => {
+    const [a, b] = t.replace(/\s/g, "").replace(/,/g, ".").split("/");
+    return b === undefined ? parseFloat(a) : parseFloat(a) / parseFloat(b); });
 }
 /* fraction irréductible ou entier ? (pour les réponses « à simplifier ») */
 function estSimplifie(r){

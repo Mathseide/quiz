@@ -275,7 +275,8 @@
     {
       "code": "S5ma6FRA-Quiz-261210",
       "titre": "Formules de trigonométrie",
-      "fichier": "docs/S5ma6FRA-Quiz-261210.html"
+      "fichier": "docs/S5ma6FRA-Quiz-261210.html",
+      "libre": true
     }
   ]
 }

@@ -3,7 +3,7 @@
 
 Usage (depuis la racine du dépôt) : python3 outils/construire.py
 
-Chaque document du catalogue a un code « classe-type-aammjj » :
+Chaque document du catalogue a un code « classe-type-aammjj » (ou « classe-type-aammjj-nn » pour plusieurs documents le même jour) :
   - type Aide  → page « Supports et aides » de la classe (liste permanente)
   - type DM    → page « Travail maison » du mois correspondant
   - type Quiz  → page « Quiz » du mois correspondant (fichier chiffré)
@@ -40,13 +40,14 @@ def nb(n): return "Aucun document" if n == 0 else f"{n} document{'s' if n > 1 el
 docs = []
 for d in CAT["documents"]:
     if d.get("masque"): continue
-    m = re.fullmatch(r"(.+)-(Aide|DM|Quiz)-(\d{2})(\d{2})(\d{2})", d["code"], re.I)
+    m = re.fullmatch(r"(.+)-(Aide|DM|Quiz)-(\d{2})(\d{2})(\d{2})(?:-(\d{2}))?", d["code"], re.I)
     if not m: sys.exit(f"Code invalide : {d['code']} (attendu classe-type-aammjj)")
     classe = next((c for c in CAT["classes"] if c.lower() == m.group(1).lower()), None)
     if not classe: sys.exit(f"Classe inconnue dans {d['code']}")
     aa, mm, jj = m.group(3), m.group(4), m.group(5)
     docs.append({**d, "classe": classe, "type": TYPES[m.group(2).lower()],
-                 "mois": f"20{aa}-{mm}", "date": f"{jj}/{mm}/20{aa}", "tri": f"{aa}{mm}{jj}"})
+                 "mois": f"20{aa}-{mm}", "date": f"{jj}/{mm}/20{aa}",
+                 "tri": f"{aa}{mm}{jj}" + (f"{99 - int(m.group(6)):02d}" if m.group(6) else "99")})   # aammjj-nn : plusieurs documents le même jour, dans l'ordre nn
 
 # ---------- gabarit ----------
 def page(chemin, titre, fil, contenu, classe=None, section=None, qr_page=True):

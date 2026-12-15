@@ -525,6 +525,8 @@ function noter(q, r){
     return { f: 0, msg: "Il fallait la valeur exacte avec π." };
   if (q.type === "racine" && !estJuste(q, r)) { const v = lireRacine(r);
     if (v && v.a * v.a * v.b === q.reponse.a * q.reponse.a * q.reponse.b) return { f: 0, msg: "Égalité juste, mais b n'est pas le plus petit possible." }; }
+  if (q.type === "facteurs" && !estJuste(q, r)) { const f = lireFacteurs(r);
+    if (f && produitFacteurs(f) === q.reponse) return { f: 0, msg: "Le produit est juste, mais tous les facteurs ne sont pas des nombres premiers." }; }
   if (q.type === "nombre" && q.simplifier && estJuste(q, r) && !estSimplifie(r))
     return { f: q.simplifier.points / q.points, msg: q.simplifier.message || "" };
   return { f: estJuste(q, r) ? 1 : 0 };
@@ -548,6 +550,16 @@ function lireRacine(r){
   const m = s.match(/^(\d*)√\(?(\d+)\)?$/);
   return m ? { a: m[1] === "" ? 1 : parseInt(m[1], 10), b: parseInt(m[2], 10) } : null;
 }
+/* décomposition en facteurs premiers (« 2^3 × 3 × 5 », « 2³·3·5 », « 2x2x2x3x5 ») → [[p, k], ...] ou null */
+function lireFacteurs(r){
+  const s = normaliserSaisie(r).replace(/[x.]/g, "*").replace(/\(|\)/g, "");
+  if (!s) return null;
+  const f = [];
+  for (const t of s.split("*")) { const m = t.match(/^(\d+)(?:\^(\d+))?$/); if (!m) return null; f.push([+m[1], m[2] === undefined ? 1 : +m[2]]); }
+  return f;
+}
+const estPremier = n => { if (n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; };
+const produitFacteurs = f => f.reduce((p, [a, k]) => p * Math.pow(a, k), 1);
 function estJuste(q, r){
   if (r === null) return false;
   if (q.type === "racine") { const v = lireRacine(r); return !!v && v.a === q.reponse.a && v.b === q.reponse.b; }
@@ -558,6 +570,7 @@ function estJuste(q, r){
     return q.modulo2pi ? Math.abs(d / (2 * Math.PI) - Math.round(d / (2 * Math.PI))) <= 1e-9 : Math.abs(d) <= 1e-9; }
   if (q.type === "expression" || q.type === "formule") return false;
   if (q.type === "qcm" || q.type === "vf") return r === q.reponse;
+  if (q.type === "facteurs") { const f = lireFacteurs(r); return !!f && f.every(([a, k]) => estPremier(a) && k >= 1) && produitFacteurs(f) === q.reponse; }
   if (q.type === "nombre") { const n = lireNombre(r); return !isNaN(n) && Math.abs(n - q.reponse) <= (q.tolerance || 1e-9); }
   if (q.type === "ensemble" || q.type === "point") {
     const n = nombresDe(r);

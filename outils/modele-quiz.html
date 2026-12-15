@@ -503,6 +503,8 @@ function noter(q, r){
   if (r === null) return { f: 0 };
   if (q.type === "expression" || q.type === "formule") {
     let rep = normaliserSaisie(r), sansPrefixe = false;
+    /* q.substitutions : [[motif, remplacement], ...] appliqués à la saisie normalisée (ex. cos(a) → p) */
+    for (const [m, t] of (q.substitutions || [])) rep = rep.replace(new RegExp(m, "g"), t);
     if (q.prefixe) {
       const p = normaliserSaisie(q.prefixe);
       if (rep.startsWith(p)) rep = rep.slice(p.length); else sansPrefixe = true;
